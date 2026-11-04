@@ -1,0 +1,25 @@
+{
+  "short_name": "XicoLab",
+  "name": "XicoLab - Turismo Inclusivo Xicotepec",
+  "description": "Plataforma Digital Inclusiva para la Promoción Turística de Xicotepec de Juárez",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#ffffff",
+  "theme_color": "#16a085",
+  "display": "standalone",
+  "orientation": "portrait",
+  "categories": ["travel", "accessibility", "lifestyle"]
+}
