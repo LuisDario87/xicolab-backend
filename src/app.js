@@ -11,7 +11,7 @@ app.use(cors());
 app.use(express.json());
 
 app.use(express.static(path.join(__dirname, '../public'), {
-  maxAge: '1d', // Sugerencia de caché por 1 día para archivos estáticos
+  maxAge: '1d', 
   setHeaders: (res, pathHeader) => {
     if (pathHeader.endsWith('manifest.json')) {
       res.setHeader('Cache-Control', 'public, max-age=86400');
