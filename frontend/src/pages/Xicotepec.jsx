@@ -1,13 +1,20 @@
 import Hero from "../components/Hero";
 import Tarjeta from "../components/Tarjeta";
 import Mapa from "../components/Mapa";
-import { categorias, xicotepec } from "../data/sitio";
+import { Cargando, ErrorCarga } from "../components/Estado";
+import { useApi } from "../api";
+import { API } from "../data/sitio";
 
 function Xicotepec() {
+  const { datos, error, cargando } = useApi(API.destino("xicotepec"));
+  if (cargando) return <Cargando />;
+  if (error) return <ErrorCarga error={error} />;
+
+  const { destino, categorias } = datos;
   return (
     <>
       <Hero
-        imagen={xicotepec.hero}
+        imagen={destino.imagen_portada}
         titulo="Xicotepec"
         descripcion="Xicotepec destaca por sus montañas y su tradición cafetalera, siendo uno de los principales productores de café de Puebla. Su plaza principal ofrece cafeterías donde disfrutar de esta bebida tradicional."
       />
@@ -17,9 +24,9 @@ function Xicotepec() {
           {categorias.map((c, i) => (
             <Tarjeta
               key={c.slug}
-              nombre={c.titulo}
-              imagen={xicotepec.categoriaImgs[i]}
-              ruta={`/destinos/xicotepec/${c.slug}`}
+              nombre={c.nombre}
+              imagen={c.imagen}
+              ruta={`/destinos/${destino.slug}/${c.slug}`}
               className={i >= 3 ? "ancha" : ""}
             />
           ))}

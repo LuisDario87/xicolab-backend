@@ -1,29 +1,31 @@
 import Hero from "../components/Hero";
 import Tarjeta from "../components/Tarjeta";
 import Mapa from "../components/Mapa";
-import { puebla } from "../data/sitio";
+import { Cargando, ErrorCarga } from "../components/Estado";
+import { useApi } from "../api";
+import { API, heroes, rutaDestino } from "../data/sitio";
 
 function Puebla() {
+  const { datos, error, cargando } = useApi(API.destinos);
+  const pueblos = (datos || []).filter((d) => d.estado_slug === "puebla");
+
   return (
     <>
       <Hero
-        imagen={puebla.hero}
+        imagen={heroes.puebla}
         titulo="Puebla"
         descripcion="Naturaleza, tradición y arquitectura son algunos de los elementos que caracterizan a este estado. Aventúrate a conocer su capital que es Ciudad Patrimonio, y sus doce Pueblos Mágicos."
       />
 
       <section className="contenedor" aria-labelledby="t-pueblos">
         <h2 id="t-pueblos" className="titulo-seccion">Pueblos Mágicos</h2>
-        <div className="grid-4">
-          {puebla.pueblos.map((p) => (
-            <Tarjeta
-              key={p.nombre}
-              nombre={p.nombre}
-              imagen={p.imagen}
-              ruta={p.nombre === "Xicotepec" ? "/destinos/xicotepec" : null}
-            />
-          ))}
-        </div>
+        {cargando ? <Cargando /> : error ? <ErrorCarga error={error} /> : (
+          <div className="grid-4">
+            {pueblos.map((p) => (
+              <Tarjeta key={p.slug} nombre={p.nombre} imagen={p.imagen} ruta={rutaDestino(p)} />
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="contenedor acerca-de" aria-labelledby="t-acerca">

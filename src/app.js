@@ -64,6 +64,23 @@ app.post('/api/v1/sync', (req, res) => {
   });
 });
 
+// API de contenido (lectura desde MySQL). Sin caché HTTP: el service worker de la PWA decide.
+app.use('/api/v1', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  next();
+}, require('./routes/contenido'));
+
+// Rutas de API inexistentes
+app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta de API no encontrada' }));
+
+// Errores de la API (por ejemplo, MySQL apagado)
+app.use((err, req, res, next) => {
+  console.error('[API]', err.code || '', err.message);
+  if (res.headersSent) return next(err);
+  const sinBase = ['ECONNREFUSED', 'ER_ACCESS_DENIED_ERROR', 'ER_BAD_DB_ERROR', 'PROTOCOL_CONNECTION_LOST'].includes(err.code);
+  res.status(sinBase ? 503 : 500).json({ error: sinBase ? 'Base de datos no disponible' : 'Error interno del servidor' });
+});
+
 // Fallback de la PWA (React Router): cualquier ruta que no sea de la API devuelve index.html
 app.get(/^\/(?!api\/).*/, (req, res) => {
   res.sendFile(path.join(__dirname, '../public/index.html'));

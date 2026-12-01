@@ -1,19 +1,19 @@
 /**
- * Genera database/init_v2.sql a partir del contenido de la PWA (frontend/src/data/xplora.json).
+ * Genera database/init_v2.sql a partir del contenido de la PWA (database/datos/xplora.json).
  * Uso:  node database/generar_init.js
  * Así la base de datos y la app siempre tienen los mismos datos.
  */
 const fs = require("fs");
 const path = require("path");
 
-const data = JSON.parse(fs.readFileSync(path.join(__dirname, "../frontend/src/data/xplora.json"), "utf8"));
+const data = JSON.parse(fs.readFileSync(path.join(__dirname, "datos/xplora.json"), "utf8"));
 const TELEFONO_PLACEHOLDER = "764 764 0212"; // número del diseño (Figma); reemplazar por el real de cada negocio
 
 // ---------- utilidades ----------
 const q = (v) => (v === null || v === undefined || v === "" ? "NULL" : `'${String(v).replace(/\\/g, "\\\\").replace(/'/g, "''")}'`);
 const slug = (s) =>
-  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const quitarAcentos = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const quitarAcentos = (s) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 // Mapea la etiqueta de una caja de información del diseño al campo de la tabla
 function campoDe(etiqueta) {
@@ -31,21 +31,28 @@ const limpiarFecha = (v) => v.replace(/^fecha:\s*/i, "");
 
 // ---------- convertir los bloques de la PWA en atractivos ----------
 const atractivos = [];
+const galerias = []; // fotos decorativas de cada subcategoría
 for (const cat of data.categorias) {
   for (const sub of cat.subcategorias) {
     let orden = 0;
+    let encabezado = null; // subtítulo que aparece antes del siguiente atractivo
     const nuevo = (nombre) => {
       const a = {
-        sub: sub.slug, cat: cat.slug, nombre, orden: ++orden,
+        sub: sub.slug, cat: cat.slug, nombre, orden: ++orden, encabezado,
         descripcion: "", ubicacion: null, horarios: null, telefono: null, fecha_evento: null,
         tipo_camino: null, recomendaciones: null, actividades: null, imagenes: [], accesibilidad: [],
       };
       atractivos.push(a);
+      encabezado = null;
       return a;
     };
 
     for (const b of sub.bloques) {
-      if (b.type === "card") {
+      if (b.type === "heading") {
+        encabezado = b.text;
+      } else if (b.type === "gallery") {
+        galerias.push({ cat: cat.slug, sub: sub.slug, images: b.images });
+      } else if (b.type === "card") {
         const a = nuevo(b.title);
         // Separa líneas "Ubicación:" y "Horario ...:" que vienen dentro de la descripción
         const lineas = b.desc.split("\n");
@@ -103,6 +110,7 @@ CREATE DATABASE IF NOT EXISTS xicolab_db CHARACTER SET utf8mb4 COLLATE utf8mb4_u
 USE xicolab_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS imagenes_subcategoria;
 DROP TABLE IF EXISTS atractivo_accesibilidad;
 DROP TABLE IF EXISTS imagenes_atractivo;
 DROP TABLE IF EXISTS tipos_accesibilidad;
@@ -132,11 +140,13 @@ CREATE TABLE destinos (
     nombre           VARCHAR(100) NOT NULL,
     slug             VARCHAR(100) NOT NULL UNIQUE,
     descripcion      TEXT,
-    imagen           VARCHAR(255),
+    imagen           VARCHAR(255),                    -- foto de la tarjeta
+    imagen_portada   VARCHAR(255),                    -- foto grande de su página
     latitud          DECIMAL(10, 8),
     longitud         DECIMAL(11, 8),
     pueblo_magico    BOOLEAN NOT NULL DEFAULT TRUE,
     tiene_portal     BOOLEAN NOT NULL DEFAULT FALSE,
+    destacado        BOOLEAN NOT NULL DEFAULT FALSE,  -- aparece en "Destinos sugeridos" del inicio
     FOREIGN KEY (id_estado) REFERENCES estados(id_estado) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
@@ -145,7 +155,10 @@ CREATE TABLE categorias (
     id_categoria  INT AUTO_INCREMENT PRIMARY KEY,
     nombre        VARCHAR(60)  NOT NULL UNIQUE,
     slug          VARCHAR(60)  NOT NULL UNIQUE,
-    imagen        VARCHAR(255),
+    imagen        VARCHAR(255),                       -- foto de la tarjeta
+    imagen_portada VARCHAR(255),                      -- foto grande de su página
+    -- Cómo dibuja la PWA sus atractivos: tarjeta (negocios), lugar (naturaleza), ficha (dos columnas)
+    plantilla     ENUM('tarjeta', 'lugar', 'ficha') NOT NULL DEFAULT 'tarjeta',
     orden         TINYINT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB;
 
@@ -169,6 +182,7 @@ CREATE TABLE atractivos (
     id_destino          INT NOT NULL,
     id_subcategoria     INT NOT NULL,
     nombre              VARCHAR(150) NOT NULL,
+    encabezado          VARCHAR(200),     -- subtítulo opcional que se muestra antes de este atractivo
     descripcion         TEXT NOT NULL,
     ubicacion           VARCHAR(255),
     latitud             DECIMAL(10, 8),
@@ -196,6 +210,17 @@ CREATE TABLE imagenes_atractivo (
     texto_alternativo  VARCHAR(255),
     orden              TINYINT NOT NULL DEFAULT 0,
     FOREIGN KEY (id_atractivo) REFERENCES atractivos(id_atractivo) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Fotos decorativas de una subcategoría en un destino (galería bajo la introducción)
+CREATE TABLE imagenes_subcategoria (
+    id_imagen        INT AUTO_INCREMENT PRIMARY KEY,
+    id_destino       INT NOT NULL,
+    id_subcategoria  INT NOT NULL,
+    url              VARCHAR(255) NOT NULL,
+    orden            TINYINT NOT NULL DEFAULT 0,
+    FOREIGN KEY (id_destino)      REFERENCES destinos(id_destino)           ON DELETE CASCADE,
+    FOREIGN KEY (id_subcategoria) REFERENCES subcategorias(id_subcategoria) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Catálogo de tipos de accesibilidad (los íconos de la PWA)
@@ -237,20 +262,22 @@ w(ESTADOS.map(([n, s]) => `(${q(n)}, ${q(s)}, ${q(`/images/estados/${s}.png`)}, 
 // Destinos: los 12 Pueblos Mágicos de Puebla
 const XICO_DESC =
   "Enclavado entre las montañas de la Sierra Norte de Puebla, Xicotepec de Juárez es un destino que cautiva por su riqueza natural, sus tradiciones y la calidez de su gente. Reconocido como Pueblo Mágico, este rincón poblano combina paisajes montañosos, exuberante vegetación, historia y una identidad cultural que se descubre en cada uno de sus rincones.";
-w("INSERT INTO destinos (id_estado, nombre, slug, descripcion, imagen, latitud, longitud, tiene_portal) VALUES");
+const DESTACADOS = ["Xicotepec", "Huauchinango", "Pahuatlán", "Tetela de Ocampo"];
+w("INSERT INTO destinos (id_estado, nombre, slug, descripcion, imagen, imagen_portada, latitud, longitud, tiene_portal, destacado) VALUES");
 w(
   data.puebla.pueblos
     .map((p) => {
       const esXico = p.nombre === "Xicotepec";
       const nombre = esXico ? "Xicotepec de Juárez" : p.nombre;
-      return `((SELECT id_estado FROM estados WHERE slug = 'puebla'), ${q(nombre)}, ${q(esXico ? "xicotepec" : slug(p.nombre))}, ${esXico ? q(XICO_DESC) : "NULL"}, ${q(esXico ? data.xicotepec.hero : p.imagen)}, ${esXico ? "20.27650000, -97.96110000" : "NULL, NULL"}, ${esXico ? "TRUE" : "FALSE"})`;
+      return `((SELECT id_estado FROM estados WHERE slug = 'puebla'), ${q(nombre)}, ${q(esXico ? "xicotepec" : slug(p.nombre))}, ${esXico ? q(XICO_DESC) : "NULL"}, ${q(p.imagen)}, ${esXico ? q(data.xicotepec.hero) : "NULL"}, ${esXico ? "20.27650000, -97.96110000" : "NULL, NULL"}, ${esXico ? "TRUE" : "FALSE"}, ${DESTACADOS.includes(p.nombre) ? "TRUE" : "FALSE"})`;
     })
     .join(",\n") + ";\n"
 );
 
 // Categorías y subcategorías
-w("INSERT INTO categorias (nombre, slug, imagen, orden) VALUES");
-w(data.categorias.map((c, i) => `(${q(c.titulo)}, ${q(c.slug)}, ${q(data.xicotepec.categoriaImgs[i])}, ${i + 1})`).join(",\n") + ";\n");
+const PLANTILLA = { naturaleza: "lugar", "cultura-e-historia": "ficha", "festividades-y-tradiciones": "ficha" };
+w("INSERT INTO categorias (nombre, slug, imagen, imagen_portada, plantilla, orden) VALUES");
+w(data.categorias.map((c, i) => `(${q(c.titulo)}, ${q(c.slug)}, ${q(data.xicotepec.categoriaImgs[i])}, ${q(c.hero)}, ${q(PLANTILLA[c.slug] || "tarjeta")}, ${i + 1})`).join(",\n") + ";\n");
 
 w("INSERT INTO subcategorias (id_categoria, nombre, slug, titulo_seccion, introduccion, icono, orden) VALUES");
 w(
@@ -283,10 +310,10 @@ w(`-- ${atractivos.length} atractivos de Xicotepec`);
 for (const a of atractivos) {
   w(`-- [${a.cat} / ${a.sub}] ${a.nombre}`);
   w(
-    `INSERT INTO atractivos (id_destino, id_subcategoria, nombre, descripcion, ubicacion, horarios, telefono, fecha_evento, tipo_camino, recomendaciones, actividades, orden) VALUES (` +
+    `INSERT INTO atractivos (id_destino, id_subcategoria, nombre, encabezado, descripcion, ubicacion, horarios, telefono, fecha_evento, tipo_camino, recomendaciones, actividades, orden) VALUES (` +
       `(SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), ` +
       `(SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = ${q(a.cat)} AND s.slug = ${q(a.sub)}), ` +
-      [a.nombre, a.descripcion || a.nombre, a.ubicacion, a.horarios, a.telefono, a.fecha_evento, a.tipo_camino, a.recomendaciones, a.actividades].map(q).join(", ") +
+      [a.nombre, a.encabezado, a.descripcion || a.nombre, a.ubicacion, a.horarios, a.telefono, a.fecha_evento, a.tipo_camino, a.recomendaciones, a.actividades].map(q).join(", ") +
       `, ${a.orden});`
   );
   w("SET @id = LAST_INSERT_ID();");
@@ -296,6 +323,20 @@ for (const a of atractivos) {
     w(`INSERT INTO atractivo_accesibilidad (id_atractivo, id_tipo) SELECT @id, id_tipo FROM tipos_accesibilidad WHERE clave IN (${a.accesibilidad.map(q).join(", ")});`);
   w();
 }
+
+// Galerías decorativas
+w(`-- Galerías decorativas de las subcategorías de Xicotepec`);
+w("INSERT INTO imagenes_subcategoria (id_destino, id_subcategoria, url, orden) VALUES");
+w(
+  galerias
+    .flatMap((g) =>
+      g.images.map(
+        (u, i) =>
+          `((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = ${q(g.cat)} AND s.slug = ${q(g.sub)}), ${q(u)}, ${i + 1})`
+      )
+    )
+    .join(",\n") + ";\n"
+);
 
 fs.writeFileSync(path.join(__dirname, "init_v2.sql"), out.join("\n"));
 console.log(`init_v2.sql generado: ${atractivos.length} atractivos, ${atractivos.reduce((n, a) => n + a.imagenes.length, 0)} imágenes`);
