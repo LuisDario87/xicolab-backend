@@ -110,6 +110,8 @@ CREATE DATABASE IF NOT EXISTS xicolab_db CHARACTER SET utf8mb4 COLLATE utf8mb4_u
 USE xicolab_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS destino_subcategoria;
+DROP TABLE IF EXISTS destino_categoria;
 DROP TABLE IF EXISTS imagenes_subcategoria;
 DROP TABLE IF EXISTS atractivo_accesibilidad;
 DROP TABLE IF EXISTS imagenes_atractivo;
@@ -129,7 +131,12 @@ CREATE TABLE estados (
     id_estado     INT AUTO_INCREMENT PRIMARY KEY,
     nombre        VARCHAR(60)  NOT NULL UNIQUE,
     slug          VARCHAR(60)  NOT NULL UNIQUE,
-    imagen        VARCHAR(255),
+    imagen        VARCHAR(255),                       -- foto de la tarjeta
+    resumen       VARCHAR(400),                       -- texto corto de la portada
+    descripcion   TEXT,                               -- "Acerca de" (párrafos separados por línea en blanco)
+    imagen_portada VARCHAR(255),                      -- foto grande de su página
+    latitud       DECIMAL(10, 8),                     -- centro del mapa
+    longitud      DECIMAL(11, 8),
     tiene_portal  BOOLEAN NOT NULL DEFAULT FALSE      -- TRUE si ya tiene página en la PWA
 ) ENGINE=InnoDB;
 
@@ -138,8 +145,10 @@ CREATE TABLE destinos (
     id_destino       INT AUTO_INCREMENT PRIMARY KEY,
     id_estado        INT NOT NULL,
     nombre           VARCHAR(100) NOT NULL,
+    nombre_corto     VARCHAR(60),                     -- título de la portada (ej. "Xicotepec")
     slug             VARCHAR(100) NOT NULL UNIQUE,
-    descripcion      TEXT,
+    resumen          VARCHAR(400),                    -- texto corto de la portada
+    descripcion      TEXT,                            -- "Acerca de" (párrafos separados por línea en blanco)
     imagen           VARCHAR(255),                    -- foto de la tarjeta
     imagen_portada   VARCHAR(255),                    -- foto grande de su página
     latitud          DECIMAL(10, 8),
@@ -155,8 +164,6 @@ CREATE TABLE categorias (
     id_categoria  INT AUTO_INCREMENT PRIMARY KEY,
     nombre        VARCHAR(60)  NOT NULL UNIQUE,
     slug          VARCHAR(60)  NOT NULL UNIQUE,
-    imagen        VARCHAR(255),                       -- foto de la tarjeta
-    imagen_portada VARCHAR(255),                      -- foto grande de su página
     -- Cómo dibuja la PWA sus atractivos: tarjeta (negocios), lugar (naturaleza), ficha (dos columnas)
     plantilla     ENUM('tarjeta', 'lugar', 'ficha') NOT NULL DEFAULT 'tarjeta',
     orden         TINYINT NOT NULL DEFAULT 0
@@ -168,12 +175,32 @@ CREATE TABLE subcategorias (
     id_categoria     INT NOT NULL,
     nombre           VARCHAR(80)  NOT NULL,
     slug             VARCHAR(80)  NOT NULL,
-    titulo_seccion   VARCHAR(120),
-    introduccion     TEXT,
     icono            VARCHAR(255),
     orden            TINYINT NOT NULL DEFAULT 0,
     UNIQUE (id_categoria, slug),
     FOREIGN KEY (id_categoria) REFERENCES categorias(id_categoria) ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+-- Fotos de cada categoría en un destino (tarjeta en la página del destino y portada de la categoría)
+CREATE TABLE destino_categoria (
+    id_destino      INT NOT NULL,
+    id_categoria    INT NOT NULL,
+    imagen          VARCHAR(255),
+    imagen_portada  VARCHAR(255),
+    PRIMARY KEY (id_destino, id_categoria),
+    FOREIGN KEY (id_destino)   REFERENCES destinos(id_destino)     ON DELETE CASCADE,
+    FOREIGN KEY (id_categoria) REFERENCES categorias(id_categoria) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Título e introducción de cada pestaña en un destino
+CREATE TABLE destino_subcategoria (
+    id_destino       INT NOT NULL,
+    id_subcategoria  INT NOT NULL,
+    titulo_seccion   VARCHAR(120),
+    introduccion     TEXT,
+    PRIMARY KEY (id_destino, id_subcategoria),
+    FOREIGN KEY (id_destino)      REFERENCES destinos(id_destino)           ON DELETE CASCADE,
+    FOREIGN KEY (id_subcategoria) REFERENCES subcategorias(id_subcategoria) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Lugares, negocios y festividades que se muestran en cada subcategoría
@@ -256,35 +283,59 @@ const ESTADOS = [
   ["Tamaulipas", "tamaulipas"], ["Tlaxcala", "tlaxcala"], ["Veracruz", "veracruz"], ["Yucatán", "yucatan"],
   ["Zacatecas", "zacatecas"],
 ];
-w("INSERT INTO estados (nombre, slug, imagen, tiene_portal) VALUES");
-w(ESTADOS.map(([n, s]) => `(${q(n)}, ${q(s)}, ${q(`/images/estados/${s}.png`)}, ${s === "puebla" ? "TRUE" : "FALSE"})`).join(",\n") + ";\n");
+const TEXTOS = JSON.parse(fs.readFileSync(path.join(__dirname, "datos/textos.json"), "utf8"));
+const num = (v) => (v === null || v === undefined ? "NULL" : String(v));
+w("INSERT INTO estados (nombre, slug, imagen, resumen, descripcion, imagen_portada, latitud, longitud, tiene_portal) VALUES");
+w(
+  ESTADOS.map(([n, s]) => {
+    const t = TEXTOS.estados[s] || {};
+    return `(${q(n)}, ${q(s)}, ${q(`/images/estados/${s}.png`)}, ${q(t.resumen)}, ${q(t.descripcion)}, ${q(t.imagen_portada)}, ${num(t.latitud)}, ${num(t.longitud)}, ${s === "puebla" ? "TRUE" : "FALSE"})`;
+  }).join(",\n") + ";\n"
+);
 
 // Destinos: los 12 Pueblos Mágicos de Puebla
-const XICO_DESC =
-  "Enclavado entre las montañas de la Sierra Norte de Puebla, Xicotepec de Juárez es un destino que cautiva por su riqueza natural, sus tradiciones y la calidez de su gente. Reconocido como Pueblo Mágico, este rincón poblano combina paisajes montañosos, exuberante vegetación, historia y una identidad cultural que se descubre en cada uno de sus rincones.";
 const DESTACADOS = ["Xicotepec", "Huauchinango", "Pahuatlán", "Tetela de Ocampo"];
-w("INSERT INTO destinos (id_estado, nombre, slug, descripcion, imagen, imagen_portada, latitud, longitud, tiene_portal, destacado) VALUES");
+const XICO = TEXTOS.destinos.xicotepec;
+w("INSERT INTO destinos (id_estado, nombre, nombre_corto, slug, resumen, descripcion, imagen, imagen_portada, latitud, longitud, tiene_portal, destacado) VALUES");
 w(
   data.puebla.pueblos
     .map((p) => {
       const esXico = p.nombre === "Xicotepec";
       const nombre = esXico ? "Xicotepec de Juárez" : p.nombre;
-      return `((SELECT id_estado FROM estados WHERE slug = 'puebla'), ${q(nombre)}, ${q(esXico ? "xicotepec" : slug(p.nombre))}, ${esXico ? q(XICO_DESC) : "NULL"}, ${q(p.imagen)}, ${esXico ? q(data.xicotepec.hero) : "NULL"}, ${esXico ? "20.27650000, -97.96110000" : "NULL, NULL"}, ${esXico ? "TRUE" : "FALSE"}, ${DESTACADOS.includes(p.nombre) ? "TRUE" : "FALSE"})`;
+      return `((SELECT id_estado FROM estados WHERE slug = 'puebla'), ${q(nombre)}, ${esXico ? q(XICO.nombre_corto) : "NULL"}, ${q(esXico ? "xicotepec" : slug(p.nombre))}, ${esXico ? q(XICO.resumen) : "NULL"}, ${esXico ? q(XICO.descripcion) : "NULL"}, ${q(p.imagen)}, ${esXico ? q(data.xicotepec.hero) : "NULL"}, ${esXico ? "20.27650000, -97.96110000" : "NULL, NULL"}, ${esXico ? "TRUE" : "FALSE"}, ${DESTACADOS.includes(p.nombre) ? "TRUE" : "FALSE"})`;
     })
     .join(",\n") + ";\n"
 );
 
-// Categorías y subcategorías
+// Categorías y subcategorías (estructura común a todos los destinos)
 const PLANTILLA = { naturaleza: "lugar", "cultura-e-historia": "ficha", "festividades-y-tradiciones": "ficha" };
-w("INSERT INTO categorias (nombre, slug, imagen, imagen_portada, plantilla, orden) VALUES");
-w(data.categorias.map((c, i) => `(${q(c.titulo)}, ${q(c.slug)}, ${q(data.xicotepec.categoriaImgs[i])}, ${q(c.hero)}, ${q(PLANTILLA[c.slug] || "tarjeta")}, ${i + 1})`).join(",\n") + ";\n");
+w("INSERT INTO categorias (nombre, slug, plantilla, orden) VALUES");
+w(data.categorias.map((c, i) => `(${q(c.titulo)}, ${q(c.slug)}, ${q(PLANTILLA[c.slug] || "tarjeta")}, ${i + 1})`).join(",\n") + ";\n");
 
-w("INSERT INTO subcategorias (id_categoria, nombre, slug, titulo_seccion, introduccion, icono, orden) VALUES");
+w("INSERT INTO subcategorias (id_categoria, nombre, slug, icono, orden) VALUES");
+w(
+  data.categorias
+    .flatMap((c) =>
+      c.subcategorias.map((s, i) => `((SELECT id_categoria FROM categorias WHERE slug = ${q(c.slug)}), ${q(s.titulo)}, ${q(s.slug)}, ${q(s.icono)}, ${i + 1})`)
+    )
+    .join(",\n") + ";\n"
+);
+
+// Contenido propio de Xicotepec: fotos de cada categoría y textos de cada pestaña
+const XID = "(SELECT id_destino FROM destinos WHERE slug = 'xicotepec')";
+w("INSERT INTO destino_categoria (id_destino, id_categoria, imagen, imagen_portada) VALUES");
+w(
+  data.categorias
+    .map((c, i) => `(${XID}, (SELECT id_categoria FROM categorias WHERE slug = ${q(c.slug)}), ${q(data.xicotepec.categoriaImgs[i])}, ${q(c.hero)})`)
+    .join(",\n") + ";\n"
+);
+w("INSERT INTO destino_subcategoria (id_destino, id_subcategoria, titulo_seccion, introduccion) VALUES");
 w(
   data.categorias
     .flatMap((c) =>
       c.subcategorias.map(
-        (s, i) => `((SELECT id_categoria FROM categorias WHERE slug = ${q(c.slug)}), ${q(s.titulo)}, ${q(s.slug)}, ${q(s.seccion)}, ${q(s.intro)}, ${q(s.icono)}, ${i + 1})`
+        (s) =>
+          `(${XID}, (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = ${q(c.slug)} AND s.slug = ${q(s.slug)}), ${q(s.seccion)}, ${q(s.intro)})`
       )
     )
     .join(",\n") + ";\n"

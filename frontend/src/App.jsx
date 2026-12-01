@@ -6,16 +6,16 @@ import Header from "./components/Header";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import Estados from "./pages/Estados";
-import Puebla from "./pages/Puebla";
-import Xicotepec from "./pages/Xicotepec";
+import PaginaEstado from "./pages/PaginaEstado";
+import PaginaDestino from "./pages/PaginaDestino";
 import Categoria from "./pages/Categoria";
 import Acerca from "./pages/Acerca";
 
 function ScrollArriba() {
   const { pathname } = useLocation();
   useEffect(() => {
-    // En subcategorías no saltamos arriba del todo, para no perder las pestañas
-    if (!/\/destinos\/xicotepec\/[^/]+\/[^/]+/.test(pathname)) window.scrollTo(0, 0);
+    // Al cambiar de pestaña dentro de una categoría no saltamos arriba, para no perder las pestañas
+    if (!/^\/destinos\/[^/]+\/[^/]+\/[^/]+/.test(pathname)) window.scrollTo(0, 0);
   }, [pathname]);
   return null;
 }
@@ -39,10 +39,10 @@ function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/estados" element={<Estados />} />
-            <Route path="/estados/puebla" element={<Puebla />} />
-            <Route path="/destinos/xicotepec" element={<Xicotepec />} />
-            <Route path="/destinos/xicotepec/:categoria" element={<Categoria />} />
-            <Route path="/destinos/xicotepec/:categoria/:sub" element={<Categoria />} />
+            <Route path="/estados/:estado" element={<PaginaEstado />} />
+            <Route path="/destinos/:destino" element={<PaginaDestino />} />
+            <Route path="/destinos/:destino/:categoria" element={<Categoria />} />
+            <Route path="/destinos/:destino/:categoria/:sub" element={<Categoria />} />
             <Route path="/acerca" element={<Acerca />} />
             <Route path="*" element={<NoEncontrado />} />
           </Routes>

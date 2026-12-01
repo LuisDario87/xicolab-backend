@@ -1,6 +1,7 @@
 /**
  * API pública de solo lectura para la PWA.
  *   GET /api/v1/estados                 -> los 32 estados
+ *   GET /api/v1/estados/:slug           -> un estado con sus textos y sus destinos
  *   GET /api/v1/destinos                -> todos los destinos (con su estado)
  *   GET /api/v1/destinos/:slug          -> un destino con categorías, subcategorías y atractivos
  */
@@ -25,6 +26,28 @@ router.get(
 );
 
 router.get(
+  '/estados/:slug',
+  conErrores(async (req, res) => {
+    const [[estado]] = await pool.query(
+      `SELECT id_estado, nombre, slug, imagen, resumen, descripcion, imagen_portada, latitud, longitud, tiene_portal
+         FROM estados WHERE slug = ?`,
+      [req.params.slug]
+    );
+    if (!estado) return res.status(404).json({ error: 'Estado no encontrado' });
+    const [destinos] = await pool.query(
+      'SELECT nombre, slug, imagen, tiene_portal, destacado FROM destinos WHERE id_estado = ? ORDER BY nombre',
+      [estado.id_estado]
+    );
+    const { id_estado, ...datos } = estado;
+    res.json({
+      ...datos,
+      tiene_portal: aBool(estado.tiene_portal),
+      destinos: destinos.map((d) => ({ ...d, tiene_portal: aBool(d.tiene_portal), destacado: aBool(d.destacado) })),
+    });
+  })
+);
+
+router.get(
   '/destinos',
   conErrores(async (req, res) => {
     const [filas] = await pool.query(
@@ -41,7 +64,7 @@ router.get(
   '/destinos/:slug',
   conErrores(async (req, res) => {
     const [[destino]] = await pool.query(
-      `SELECT d.id_destino, d.nombre, d.slug, d.descripcion, d.imagen, d.imagen_portada,
+      `SELECT d.id_destino, d.nombre, d.nombre_corto, d.slug, d.resumen, d.descripcion, d.imagen, d.imagen_portada,
               d.latitud, d.longitud, d.tiene_portal, e.nombre AS estado, e.slug AS estado_slug
          FROM destinos d JOIN estados e ON e.id_estado = d.id_estado
         WHERE d.slug = ?`,
@@ -51,9 +74,20 @@ router.get(
     const id = destino.id_destino;
 
     const [[categorias], [subcategorias], [atractivos], [imagenes], [accesos], [galerias], [tipos]] = await Promise.all([
-      pool.query('SELECT id_categoria, nombre, slug, imagen, imagen_portada, plantilla FROM categorias ORDER BY orden'),
+      // Fotos y textos propios de este destino (si no tiene, se usa su portada)
       pool.query(
-        'SELECT id_subcategoria, id_categoria, nombre, slug, titulo_seccion, introduccion, icono FROM subcategorias ORDER BY id_categoria, orden'
+        `SELECT c.id_categoria, c.nombre, c.slug, c.plantilla, dc.imagen, dc.imagen_portada
+           FROM categorias c
+           LEFT JOIN destino_categoria dc ON dc.id_categoria = c.id_categoria AND dc.id_destino = ?
+          ORDER BY c.orden`,
+        [id]
+      ),
+      pool.query(
+        `SELECT s.id_subcategoria, s.id_categoria, s.nombre, s.slug, s.icono, ds.titulo_seccion, ds.introduccion
+           FROM subcategorias s
+           LEFT JOIN destino_subcategoria ds ON ds.id_subcategoria = s.id_subcategoria AND ds.id_destino = ?
+          ORDER BY s.id_categoria, s.orden`,
+        [id]
       ),
       pool.query(
         `SELECT id_atractivo, id_subcategoria, nombre, encabezado, descripcion, ubicacion, latitud, longitud,
@@ -94,7 +128,9 @@ router.get(
     res.json({
       destino: {
         nombre: destino.nombre,
+        nombre_corto: destino.nombre_corto || destino.nombre,
         slug: destino.slug,
+        resumen: destino.resumen,
         descripcion: destino.descripcion,
         imagen: destino.imagen,
         imagen_portada: destino.imagen_portada,
@@ -107,13 +143,13 @@ router.get(
       categorias: categorias.map((c) => ({
         nombre: c.nombre,
         slug: c.slug,
-        imagen: c.imagen,
-        imagen_portada: c.imagen_portada,
+        imagen: c.imagen || destino.imagen_portada || destino.imagen,
+        imagen_portada: c.imagen_portada || destino.imagen_portada || destino.imagen,
         plantilla: c.plantilla,
         subcategorias: (subPor[c.id_categoria] || []).map((s) => ({
           nombre: s.nombre,
           slug: s.slug,
-          titulo_seccion: s.titulo_seccion,
+          titulo_seccion: s.titulo_seccion || s.nombre,
           introduccion: s.introduccion,
           icono: s.icono,
           galeria: (galPor[s.id_subcategoria] || []).map((g) => g.url),

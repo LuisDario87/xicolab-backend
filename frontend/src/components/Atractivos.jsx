@@ -192,7 +192,7 @@ function Atractivos({ plantilla, atractivos, etiqueta, accesibilidad, destino })
   return (
     <>
       {contenido}
-      {llamar && <ModalTelefono lugar={llamar.nombre} numero={llamar.telefono} onClose={() => setLlamar(null)} />}
+      {llamar && <ModalTelefono lugar={llamar.nombre} numero={llamar.telefono} ciudad={destino} onClose={() => setLlamar(null)} />}
     </>
   );
 }

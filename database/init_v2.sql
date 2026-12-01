@@ -11,6 +11,8 @@ CREATE DATABASE IF NOT EXISTS xicolab_db CHARACTER SET utf8mb4 COLLATE utf8mb4_u
 USE xicolab_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS destino_subcategoria;
+DROP TABLE IF EXISTS destino_categoria;
 DROP TABLE IF EXISTS imagenes_subcategoria;
 DROP TABLE IF EXISTS atractivo_accesibilidad;
 DROP TABLE IF EXISTS imagenes_atractivo;
@@ -30,7 +32,12 @@ CREATE TABLE estados (
     id_estado     INT AUTO_INCREMENT PRIMARY KEY,
     nombre        VARCHAR(60)  NOT NULL UNIQUE,
     slug          VARCHAR(60)  NOT NULL UNIQUE,
-    imagen        VARCHAR(255),
+    imagen        VARCHAR(255),                       -- foto de la tarjeta
+    resumen       VARCHAR(400),                       -- texto corto de la portada
+    descripcion   TEXT,                               -- "Acerca de" (párrafos separados por línea en blanco)
+    imagen_portada VARCHAR(255),                      -- foto grande de su página
+    latitud       DECIMAL(10, 8),                     -- centro del mapa
+    longitud      DECIMAL(11, 8),
     tiene_portal  BOOLEAN NOT NULL DEFAULT FALSE      -- TRUE si ya tiene página en la PWA
 ) ENGINE=InnoDB;
 
@@ -39,8 +46,10 @@ CREATE TABLE destinos (
     id_destino       INT AUTO_INCREMENT PRIMARY KEY,
     id_estado        INT NOT NULL,
     nombre           VARCHAR(100) NOT NULL,
+    nombre_corto     VARCHAR(60),                     -- título de la portada (ej. "Xicotepec")
     slug             VARCHAR(100) NOT NULL UNIQUE,
-    descripcion      TEXT,
+    resumen          VARCHAR(400),                    -- texto corto de la portada
+    descripcion      TEXT,                            -- "Acerca de" (párrafos separados por línea en blanco)
     imagen           VARCHAR(255),                    -- foto de la tarjeta
     imagen_portada   VARCHAR(255),                    -- foto grande de su página
     latitud          DECIMAL(10, 8),
@@ -56,8 +65,6 @@ CREATE TABLE categorias (
     id_categoria  INT AUTO_INCREMENT PRIMARY KEY,
     nombre        VARCHAR(60)  NOT NULL UNIQUE,
     slug          VARCHAR(60)  NOT NULL UNIQUE,
-    imagen        VARCHAR(255),                       -- foto de la tarjeta
-    imagen_portada VARCHAR(255),                      -- foto grande de su página
     -- Cómo dibuja la PWA sus atractivos: tarjeta (negocios), lugar (naturaleza), ficha (dos columnas)
     plantilla     ENUM('tarjeta', 'lugar', 'ficha') NOT NULL DEFAULT 'tarjeta',
     orden         TINYINT NOT NULL DEFAULT 0
@@ -69,12 +76,32 @@ CREATE TABLE subcategorias (
     id_categoria     INT NOT NULL,
     nombre           VARCHAR(80)  NOT NULL,
     slug             VARCHAR(80)  NOT NULL,
-    titulo_seccion   VARCHAR(120),
-    introduccion     TEXT,
     icono            VARCHAR(255),
     orden            TINYINT NOT NULL DEFAULT 0,
     UNIQUE (id_categoria, slug),
     FOREIGN KEY (id_categoria) REFERENCES categorias(id_categoria) ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+-- Fotos de cada categoría en un destino (tarjeta en la página del destino y portada de la categoría)
+CREATE TABLE destino_categoria (
+    id_destino      INT NOT NULL,
+    id_categoria    INT NOT NULL,
+    imagen          VARCHAR(255),
+    imagen_portada  VARCHAR(255),
+    PRIMARY KEY (id_destino, id_categoria),
+    FOREIGN KEY (id_destino)   REFERENCES destinos(id_destino)     ON DELETE CASCADE,
+    FOREIGN KEY (id_categoria) REFERENCES categorias(id_categoria) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Título e introducción de cada pestaña en un destino
+CREATE TABLE destino_subcategoria (
+    id_destino       INT NOT NULL,
+    id_subcategoria  INT NOT NULL,
+    titulo_seccion   VARCHAR(120),
+    introduccion     TEXT,
+    PRIMARY KEY (id_destino, id_subcategoria),
+    FOREIGN KEY (id_destino)      REFERENCES destinos(id_destino)           ON DELETE CASCADE,
+    FOREIGN KEY (id_subcategoria) REFERENCES subcategorias(id_subcategoria) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Lugares, negocios y festividades que se muestran en cada subcategoría
@@ -144,94 +171,128 @@ CREATE TABLE atractivo_accesibilidad (
 -- ---------------------------------------------------------------- DATOS
 -- Las relaciones se buscan por slug (no por id escrito a mano).
 
-INSERT INTO estados (nombre, slug, imagen, tiene_portal) VALUES
-('Aguascalientes', 'aguascalientes', '/images/estados/aguascalientes.png', FALSE),
-('Baja California', 'baja-california', '/images/estados/baja-california.png', FALSE),
-('Baja California Sur', 'baja-california-sur', '/images/estados/baja-california-sur.png', FALSE),
-('Campeche', 'campeche', '/images/estados/campeche.png', FALSE),
-('Chiapas', 'chiapas', '/images/estados/chiapas.png', FALSE),
-('Chihuahua', 'chihuahua', '/images/estados/chihuahua.png', FALSE),
-('Ciudad de México', 'cdmx', '/images/estados/cdmx.png', FALSE),
-('Coahuila', 'coahuila', '/images/estados/coahuila.png', FALSE),
-('Colima', 'colima', '/images/estados/colima.png', FALSE),
-('Durango', 'durango', '/images/estados/durango.png', FALSE),
-('Estado de México', 'estado-mexico', '/images/estados/estado-mexico.png', FALSE),
-('Guanajuato', 'guanajuato', '/images/estados/guanajuato.png', FALSE),
-('Guerrero', 'guerrero', '/images/estados/guerrero.png', FALSE),
-('Hidalgo', 'hidalgo', '/images/estados/hidalgo.png', FALSE),
-('Jalisco', 'jalisco', '/images/estados/jalisco.png', FALSE),
-('Michoacán', 'michoacan', '/images/estados/michoacan.png', FALSE),
-('Morelos', 'morelos', '/images/estados/morelos.png', FALSE),
-('Nayarit', 'nayarit', '/images/estados/nayarit.png', FALSE),
-('Nuevo León', 'nuevo-leon', '/images/estados/nuevo-leon.png', FALSE),
-('Oaxaca', 'oaxaca', '/images/estados/oaxaca.png', FALSE),
-('Puebla', 'puebla', '/images/estados/puebla.png', TRUE),
-('Querétaro', 'queretaro', '/images/estados/queretaro.png', FALSE),
-('Quintana Roo', 'quintana-roo', '/images/estados/quintana-roo.png', FALSE),
-('San Luis Potosí', 'san-luis-potosi', '/images/estados/san-luis-potosi.png', FALSE),
-('Sinaloa', 'sinaloa', '/images/estados/sinaloa.png', FALSE),
-('Sonora', 'sonora', '/images/estados/sonora.png', FALSE),
-('Tabasco', 'tabasco', '/images/estados/tabasco.png', FALSE),
-('Tamaulipas', 'tamaulipas', '/images/estados/tamaulipas.png', FALSE),
-('Tlaxcala', 'tlaxcala', '/images/estados/tlaxcala.png', FALSE),
-('Veracruz', 'veracruz', '/images/estados/veracruz.png', FALSE),
-('Yucatán', 'yucatan', '/images/estados/yucatan.png', FALSE),
-('Zacatecas', 'zacatecas', '/images/estados/zacatecas.png', FALSE);
+INSERT INTO estados (nombre, slug, imagen, resumen, descripcion, imagen_portada, latitud, longitud, tiene_portal) VALUES
+('Aguascalientes', 'aguascalientes', '/images/estados/aguascalientes.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Baja California', 'baja-california', '/images/estados/baja-california.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Baja California Sur', 'baja-california-sur', '/images/estados/baja-california-sur.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Campeche', 'campeche', '/images/estados/campeche.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Chiapas', 'chiapas', '/images/estados/chiapas.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Chihuahua', 'chihuahua', '/images/estados/chihuahua.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Ciudad de México', 'cdmx', '/images/estados/cdmx.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Coahuila', 'coahuila', '/images/estados/coahuila.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Colima', 'colima', '/images/estados/colima.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Durango', 'durango', '/images/estados/durango.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Estado de México', 'estado-mexico', '/images/estados/estado-mexico.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Guanajuato', 'guanajuato', '/images/estados/guanajuato.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Guerrero', 'guerrero', '/images/estados/guerrero.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Hidalgo', 'hidalgo', '/images/estados/hidalgo.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Jalisco', 'jalisco', '/images/estados/jalisco.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Michoacán', 'michoacan', '/images/estados/michoacan.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Morelos', 'morelos', '/images/estados/morelos.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Nayarit', 'nayarit', '/images/estados/nayarit.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Nuevo León', 'nuevo-leon', '/images/estados/nuevo-leon.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Oaxaca', 'oaxaca', '/images/estados/oaxaca.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Puebla', 'puebla', '/images/estados/puebla.png', 'Naturaleza, tradición y arquitectura son algunos de los elementos que caracterizan a este estado. Aventúrate a conocer su capital que es Ciudad Patrimonio, y sus doce Pueblos Mágicos.', 'Puebla, estado reconocido por su gran valor histórico, por la riqueza de una gastronomía que nos brinda los mejores moles, por la calidez de la gente, quienes siempre sonríen y que reciben a todo mundo con los brazos abiertos. Además, en cada uno de sus pueblos cuentan con una personalidad particular que espera ser descubierta por ti. La superficie del estado de Puebla forma parte de la Sierra Madre del Sur, la Sierra Madre Oriental y la Llanura Costera del Golfo. Su nombre significa simplemente “población”, según Fray Toribio de Benavente.
 
-INSERT INTO destinos (id_estado, nombre, slug, descripcion, imagen, imagen_portada, latitud, longitud, tiene_portal, destacado) VALUES
-((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Atlixco', 'atlixco', NULL, '/img/c8f1352f0b24.webp', NULL, NULL, NULL, FALSE, FALSE),
-((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Chignahuapan', 'chignahuapan', NULL, '/img/a514d1e4d744.webp', NULL, NULL, NULL, FALSE, FALSE),
-((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Cholula', 'cholula', NULL, '/img/b9b84ef87c97.webp', NULL, NULL, NULL, FALSE, FALSE),
-((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Cuetzalan', 'cuetzalan', NULL, '/img/687ba94ec959.webp', NULL, NULL, NULL, FALSE, FALSE),
-((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Huauchinango', 'huauchinango', NULL, '/img/d8f116ab8318.webp', NULL, NULL, NULL, FALSE, TRUE),
-((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Huejotzingo', 'huejotzingo', NULL, '/img/1ec8b16f2c9c.webp', NULL, NULL, NULL, FALSE, FALSE),
-((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Pahuatlán', 'pahuatlan', NULL, '/img/6d4c89fe972a.webp', NULL, NULL, NULL, FALSE, TRUE),
-((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Teziutlán', 'teziutlan', NULL, '/img/220504199c7b.webp', NULL, NULL, NULL, FALSE, FALSE),
-((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Tetela de Ocampo', 'tetela-de-ocampo', NULL, '/img/04bd253a8a5b.webp', NULL, NULL, NULL, FALSE, TRUE),
-((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Tlatlauquitepec', 'tlatlauquitepec', NULL, '/img/8663f7f66253.webp', NULL, NULL, NULL, FALSE, FALSE),
-((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Xicotepec de Juárez', 'xicotepec', 'Enclavado entre las montañas de la Sierra Norte de Puebla, Xicotepec de Juárez es un destino que cautiva por su riqueza natural, sus tradiciones y la calidez de su gente. Reconocido como Pueblo Mágico, este rincón poblano combina paisajes montañosos, exuberante vegetación, historia y una identidad cultural que se descubre en cada uno de sus rincones.', '/img/6858953d3348.webp', '/img/f71e9d028be8.webp', 20.27650000, -97.96110000, TRUE, TRUE),
-((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Zacatlán', 'zacatlan', NULL, '/img/1c4ad0f1350a.webp', NULL, NULL, NULL, FALSE, FALSE);
+Colinda con los estados de Hidalgo, Veracruz, Oaxaca, Guerrero, Morelos, Tlaxcala y Estado de México. Su clima va desde el templado subhúmedo hasta el semiseco en sus diversas regiones; y tiene una temperatura media anual de 17.5 °C. Sus doce Pueblos Mágicos son Cuetzalan, Cholula, Atlixco, Chignahuapan, Zacatlán de las Manzanas, Huauchinango, Pahuatlán, Tlatlauquitepec, Huejotzingo, Tetela de Ocampo, Teziutlán y Xicotepec.', '/img/4603dbdd1939.webp', 19.04, -98.2, TRUE),
+('Querétaro', 'queretaro', '/images/estados/queretaro.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Quintana Roo', 'quintana-roo', '/images/estados/quintana-roo.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('San Luis Potosí', 'san-luis-potosi', '/images/estados/san-luis-potosi.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Sinaloa', 'sinaloa', '/images/estados/sinaloa.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Sonora', 'sonora', '/images/estados/sonora.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Tabasco', 'tabasco', '/images/estados/tabasco.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Tamaulipas', 'tamaulipas', '/images/estados/tamaulipas.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Tlaxcala', 'tlaxcala', '/images/estados/tlaxcala.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Veracruz', 'veracruz', '/images/estados/veracruz.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Yucatán', 'yucatan', '/images/estados/yucatan.png', NULL, NULL, NULL, NULL, NULL, FALSE),
+('Zacatecas', 'zacatecas', '/images/estados/zacatecas.png', NULL, NULL, NULL, NULL, NULL, FALSE);
 
-INSERT INTO categorias (nombre, slug, imagen, imagen_portada, plantilla, orden) VALUES
-('Gastronomía', 'gastronomia', '/img/a5e8fc89c110.webp', '/img/4bd698e8860d.webp', 'tarjeta', 1),
-('Cultura e Historia', 'cultura-e-historia', '/img/5bd17a328014.webp', '/img/680c5c8dee5d.webp', 'ficha', 2),
-('Naturaleza', 'naturaleza', '/img/ad18eb14405b.webp', '/img/a04dc5234b11.webp', 'lugar', 3),
-('Festividades y Tradiciones', 'festividades-y-tradiciones', '/img/d7e376f38457.webp', '/img/4ec62c24358b.webp', 'ficha', 4),
-('Servicios Turísticos', 'servicios-turisticos', '/img/4b5fcfe16454.webp', '/img/1232b861f457.webp', 'tarjeta', 5);
+INSERT INTO destinos (id_estado, nombre, nombre_corto, slug, resumen, descripcion, imagen, imagen_portada, latitud, longitud, tiene_portal, destacado) VALUES
+((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Atlixco', NULL, 'atlixco', NULL, NULL, '/img/c8f1352f0b24.webp', NULL, NULL, NULL, FALSE, FALSE),
+((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Chignahuapan', NULL, 'chignahuapan', NULL, NULL, '/img/a514d1e4d744.webp', NULL, NULL, NULL, FALSE, FALSE),
+((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Cholula', NULL, 'cholula', NULL, NULL, '/img/b9b84ef87c97.webp', NULL, NULL, NULL, FALSE, FALSE),
+((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Cuetzalan', NULL, 'cuetzalan', NULL, NULL, '/img/687ba94ec959.webp', NULL, NULL, NULL, FALSE, FALSE),
+((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Huauchinango', NULL, 'huauchinango', NULL, NULL, '/img/d8f116ab8318.webp', NULL, NULL, NULL, FALSE, TRUE),
+((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Huejotzingo', NULL, 'huejotzingo', NULL, NULL, '/img/1ec8b16f2c9c.webp', NULL, NULL, NULL, FALSE, FALSE),
+((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Pahuatlán', NULL, 'pahuatlan', NULL, NULL, '/img/6d4c89fe972a.webp', NULL, NULL, NULL, FALSE, TRUE),
+((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Teziutlán', NULL, 'teziutlan', NULL, NULL, '/img/220504199c7b.webp', NULL, NULL, NULL, FALSE, FALSE),
+((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Tetela de Ocampo', NULL, 'tetela-de-ocampo', NULL, NULL, '/img/04bd253a8a5b.webp', NULL, NULL, NULL, FALSE, TRUE),
+((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Tlatlauquitepec', NULL, 'tlatlauquitepec', NULL, NULL, '/img/8663f7f66253.webp', NULL, NULL, NULL, FALSE, FALSE),
+((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Xicotepec de Juárez', 'Xicotepec', 'xicotepec', 'Xicotepec destaca por sus montañas y su tradición cafetalera, siendo uno de los principales productores de café de Puebla. Su plaza principal ofrece cafeterías donde disfrutar de esta bebida tradicional.', 'Enclavado entre las montañas de la Sierra Norte de Puebla, Xicotepec de Juárez es un destino que cautiva por su riqueza natural, sus tradiciones y la calidez de su gente. Reconocido como Pueblo Mágico, este rincón poblano combina paisajes montañosos, exuberante vegetación, historia y una identidad cultural que se descubre en cada uno de sus rincones. Sus calles, rodeadas de vegetación y arquitectura tradicional, invitan a recorrer un lugar donde las costumbres siguen vivas. Su tradición cafetalera es parte fundamental de su identidad, ofreciendo aromas y sabores que reflejan la esencia de la región. Entre sus atractivos destacan la monumental Virgen de Guadalupe, el Centro Ceremonial Xochipila, sus miradores y sus impresionantes paisajes naturales.
 
-INSERT INTO subcategorias (id_categoria, nombre, slug, titulo_seccion, introduccion, icono, orden) VALUES
-((SELECT id_categoria FROM categorias WHERE slug = 'gastronomia'), 'Restaurantes', 'restaurantes', 'Restaurantes', NULL, '/img/iconos/gastronomia-restaurantes.png', 1),
-((SELECT id_categoria FROM categorias WHERE slug = 'gastronomia'), 'Cafeterías', 'cafeterias', 'Cafeterías', NULL, '/img/iconos/gastronomia-cafeterias.png', 2),
-((SELECT id_categoria FROM categorias WHERE slug = 'gastronomia'), 'Vinos y Licores', 'vinos-y-licores', 'Vinos y Licores', 'En Xicotepec, la abundancia de frutas silvestres y el café de alta calidad han dado origen a una emblemática producción de licores macerados y destilados artesanales:
+Xicotepec es un lugar para conectar con la naturaleza, conocer las raíces de la Sierra Norte y disfrutar de la hospitalidad de una comunidad que recibe a sus visitantes con los brazos abiertos. Un destino lleno de historia, cultura y experiencias que esperan ser descubiertas.', '/img/6858953d3348.webp', '/img/f71e9d028be8.webp', 20.27650000, -97.96110000, TRUE, TRUE),
+((SELECT id_estado FROM estados WHERE slug = 'puebla'), 'Zacatlán', NULL, 'zacatlan', NULL, NULL, '/img/1c4ad0f1350a.webp', NULL, NULL, NULL, FALSE, FALSE);
+
+INSERT INTO categorias (nombre, slug, plantilla, orden) VALUES
+('Gastronomía', 'gastronomia', 'tarjeta', 1),
+('Cultura e Historia', 'cultura-e-historia', 'ficha', 2),
+('Naturaleza', 'naturaleza', 'lugar', 3),
+('Festividades y Tradiciones', 'festividades-y-tradiciones', 'ficha', 4),
+('Servicios Turísticos', 'servicios-turisticos', 'tarjeta', 5);
+
+INSERT INTO subcategorias (id_categoria, nombre, slug, icono, orden) VALUES
+((SELECT id_categoria FROM categorias WHERE slug = 'gastronomia'), 'Restaurantes', 'restaurantes', '/img/iconos/gastronomia-restaurantes.png', 1),
+((SELECT id_categoria FROM categorias WHERE slug = 'gastronomia'), 'Cafeterías', 'cafeterias', '/img/iconos/gastronomia-cafeterias.png', 2),
+((SELECT id_categoria FROM categorias WHERE slug = 'gastronomia'), 'Vinos y Licores', 'vinos-y-licores', '/img/iconos/gastronomia-vinos-y-licores.png', 3),
+((SELECT id_categoria FROM categorias WHERE slug = 'gastronomia'), 'Dulces Típicos', 'dulces-tipicos', '/img/iconos/gastronomia-dulces-tipicos.png', 4),
+((SELECT id_categoria FROM categorias WHERE slug = 'gastronomia'), 'Mercado y Tianguis', 'mercado-y-tianguis', '/img/iconos/gastronomia-mercado-y-tianguis.png', 5),
+((SELECT id_categoria FROM categorias WHERE slug = 'cultura-e-historia'), 'Arquitectura', 'arquitectura', '/img/iconos/cultura-e-historia-arquitectura.svg', 1),
+((SELECT id_categoria FROM categorias WHERE slug = 'cultura-e-historia'), 'Patrimonio y Monumentos', 'patrimonio-y-monumentos', '/img/iconos/cultura-e-historia-patrimonio-y-monumentos.svg', 2),
+((SELECT id_categoria FROM categorias WHERE slug = 'cultura-e-historia'), 'Museos y Centros Culturales', 'museos-y-centros-culturales', '/img/iconos/cultura-e-historia-museos-y-centros-culturales.svg', 3),
+((SELECT id_categoria FROM categorias WHERE slug = 'cultura-e-historia'), 'Cultura Nahua y Totonaca', 'cultura-nahua', '/img/iconos/cultura-e-historia-cultura-nahua.svg', 4),
+((SELECT id_categoria FROM categorias WHERE slug = 'naturaleza'), 'Cascadas y Pozas', 'cascadas-y-pozas', '/img/iconos/naturaleza-cascadas-y-pozas.png', 1),
+((SELECT id_categoria FROM categorias WHERE slug = 'naturaleza'), 'Senderos y Miradores', 'senderos-y-miradores', '/img/iconos/naturaleza-senderos-y-miradores.png', 2),
+((SELECT id_categoria FROM categorias WHERE slug = 'naturaleza'), 'Ríos y Travesías', 'rios-y-travesias', '/img/iconos/naturaleza-rios-y-travesias.png', 3),
+((SELECT id_categoria FROM categorias WHERE slug = 'naturaleza'), 'Agroturismo y Comunidad', 'agroturismo', '/img/iconos/naturaleza-agroturismo.png', 4),
+((SELECT id_categoria FROM categorias WHERE slug = 'festividades-y-tradiciones'), 'Ferias y Eventos', 'ferias', '/img/iconos/festividades-y-tradiciones-ferias.png', 1),
+((SELECT id_categoria FROM categorias WHERE slug = 'festividades-y-tradiciones'), 'Celebraciones Religiosas', 'celebraciones-religiosas', '/img/iconos/festividades-y-tradiciones-celebraciones-religiosas.png', 2),
+((SELECT id_categoria FROM categorias WHERE slug = 'festividades-y-tradiciones'), 'Tradiciones Nahuas', 'rituales-nahuas', '/img/iconos/festividades-y-tradiciones-rituales-nahuas.png', 3),
+((SELECT id_categoria FROM categorias WHERE slug = 'festividades-y-tradiciones'), 'Eventos Culturales', 'eventos-culturales', '/img/iconos/festividades-y-tradiciones-eventos-culturales.png', 4),
+((SELECT id_categoria FROM categorias WHERE slug = 'servicios-turisticos'), 'Hospedaje', 'hospedaje', '/img/iconos/servicios-turisticos-hospedaje.png', 1),
+((SELECT id_categoria FROM categorias WHERE slug = 'servicios-turisticos'), 'Transporte y Movilidad', 'transporte', '/img/iconos/servicios-turisticos-transporte.png', 2),
+((SELECT id_categoria FROM categorias WHERE slug = 'servicios-turisticos'), 'Guías Turísticos', 'guias', '/img/iconos/servicios-turisticos-guias.png', 3),
+((SELECT id_categoria FROM categorias WHERE slug = 'servicios-turisticos'), 'Centros de Información', 'centros-de-informacion', '/img/iconos/servicios-turisticos-centros-de-informacion.png', 4);
+
+INSERT INTO destino_categoria (id_destino, id_categoria, imagen, imagen_portada) VALUES
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT id_categoria FROM categorias WHERE slug = 'gastronomia'), '/img/a5e8fc89c110.webp', '/img/4bd698e8860d.webp'),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT id_categoria FROM categorias WHERE slug = 'cultura-e-historia'), '/img/5bd17a328014.webp', '/img/680c5c8dee5d.webp'),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT id_categoria FROM categorias WHERE slug = 'naturaleza'), '/img/ad18eb14405b.webp', '/img/a04dc5234b11.webp'),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT id_categoria FROM categorias WHERE slug = 'festividades-y-tradiciones'), '/img/d7e376f38457.webp', '/img/4ec62c24358b.webp'),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT id_categoria FROM categorias WHERE slug = 'servicios-turisticos'), '/img/4b5fcfe16454.webp', '/img/1232b861f457.webp');
+
+INSERT INTO destino_subcategoria (id_destino, id_subcategoria, titulo_seccion, introduccion) VALUES
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'gastronomia' AND s.slug = 'restaurantes'), 'Restaurantes', NULL),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'gastronomia' AND s.slug = 'cafeterias'), 'Cafeterías', NULL),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'gastronomia' AND s.slug = 'vinos-y-licores'), 'Vinos y Licores', 'En Xicotepec, la abundancia de frutas silvestres y el café de alta calidad han dado origen a una emblemática producción de licores macerados y destilados artesanales:
 
 Licor (o Vino) de Acachul: Es la bebida insignia indiscutible de Xicotepec. Se elabora a partir del acachul, una pequeña fruta o cereza silvestre que crece en las partes altas de la sierra. Su preparación consiste en exprimir la fruta y macerar su jugo en aguardiente de caña junto con azúcar. Tiene un color rojizo oscuro y un sabor marcadamente agridulce.
 Licor de Café: Aprovechando que Xicotepec es uno de los productores de café más importantes de Puebla, se elabora un licor excepcional de sabor profundo. Utiliza granos selectos de especialidad macerados en alcohol de caña, dando como resultado un digestivo dulce y aromático.
 Vinos y Licores de Frutas Locales: Además del acachul, los artesanos fermentan y maceran frutos de temporada de la región. Destacan los licores y vinos de jobo (una fruta tropical amarilla), capulín, maracuyá, guanábana y naranja.
-La "Acachulada" o Coctelería Local: El licor tradicional ha evolucionado hacia la barra moderna. En los establecimientos de Xicotepec es sumamente popular pedir una "Acachulada" o "Acachulita", un cóctel refrescante que combina el licor de acachul con tequila, jugo de limón y refresco de toronja.', '/img/iconos/gastronomia-vinos-y-licores.png', 3),
-((SELECT id_categoria FROM categorias WHERE slug = 'gastronomia'), 'Dulces Típicos', 'dulces-tipicos', 'Dulces Típicos', 'La gastronomía dulce de Xicotepec destaca por el uso de frutos locales, semillas y técnicas tradicionales de preparación. Entre sus tesoros más representativos se encuentran:
+La "Acachulada" o Coctelería Local: El licor tradicional ha evolucionado hacia la barra moderna. En los establecimientos de Xicotepec es sumamente popular pedir una "Acachulada" o "Acachulita", un cóctel refrescante que combina el licor de acachul con tequila, jugo de limón y refresco de toronja.'),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'gastronomia' AND s.slug = 'dulces-tipicos'), 'Dulces Típicos', 'La gastronomía dulce de Xicotepec destaca por el uso de frutos locales, semillas y técnicas tradicionales de preparación. Entre sus tesoros más representativos se encuentran:
 
 Jamoncillos de Pepita y Semillas: Elaborados artesanalmente con base de pepita de calabaza, ofreciendo también variantes con ingredientes de la región como café, cacahuate, nuez y macadamia.
 Macadamia Garapiñada: Un producto insignia de la zona gracias al cultivo local de esta fina nuez, que se tuesta y cubre con una capa crujiente de azúcar.
 Frutas en Conserva y Cristalizadas: Manjares como el chilacayote, la calabaza, el camote y los higos, cocinados lentamente en almíbar de piloncillo.
 Bolas de Tamarindo: Esferas de pulpa natural que combinan lo dulce con el toque picante y tradicional del chiltepín.
-Repostería Tradicional: Las famosas galletas esponjadas (un pan tostado, hueco y crujiente muy característico) y el marquesote (pan esponjoso a base de huevo).', '/img/iconos/gastronomia-dulces-tipicos.png', 4),
-((SELECT id_categoria FROM categorias WHERE slug = 'gastronomia'), 'Mercado y Tianguis', 'mercado-y-tianguis', 'Mercado Municipal', NULL, '/img/iconos/gastronomia-mercado-y-tianguis.png', 5),
-((SELECT id_categoria FROM categorias WHERE slug = 'cultura-e-historia'), 'Arquitectura', 'arquitectura', 'Arquitectura', NULL, '/img/iconos/cultura-e-historia-arquitectura.svg', 1),
-((SELECT id_categoria FROM categorias WHERE slug = 'cultura-e-historia'), 'Patrimonio y Monumentos', 'patrimonio-y-monumentos', 'Patrimonio y Monumentos', NULL, '/img/iconos/cultura-e-historia-patrimonio-y-monumentos.svg', 2),
-((SELECT id_categoria FROM categorias WHERE slug = 'cultura-e-historia'), 'Museos y Centros Culturales', 'museos-y-centros-culturales', 'Museos y Centros Culturales', NULL, '/img/iconos/cultura-e-historia-museos-y-centros-culturales.svg', 3),
-((SELECT id_categoria FROM categorias WHERE slug = 'cultura-e-historia'), 'Cultura Nahua y Totonaca', 'cultura-nahua', 'Cultura Nahua y Totonaca', NULL, '/img/iconos/cultura-e-historia-cultura-nahua.svg', 4),
-((SELECT id_categoria FROM categorias WHERE slug = 'naturaleza'), 'Cascadas y Pozas', 'cascadas-y-pozas', 'Cascadas y Pozas', 'Rutas que conectan con el agua como protagonista. Cascadas, arroyos y pozas naturales seleccionadas por su valor paisajístico y su facilidad de acceso. Una invitación a vivir la Sierra Norte de Xicotepec desde su elemento más refrescante, con opciones para todos los niveles y una guía clara sobre qué esperar en cada tramo.', '/img/iconos/naturaleza-cascadas-y-pozas.png', 1),
-((SELECT id_categoria FROM categorias WHERE slug = 'naturaleza'), 'Senderos y Miradores', 'senderos-y-miradores', 'Senderos y Miradores', 'Rutas que invitan a elevar la mirada y sumergirse en el bosque de niebla. Senderos de montaña y miradores estratégicos que revelan la inmensidad de la Sierra Norte de Puebla, diseñados para quienes buscan contemplación, fotografía y conexión con la altitud. Cada itinerario detalla el esfuerzo físico y las condiciones climáticas para una experiencia segura.', '/img/iconos/naturaleza-senderos-y-miradores.png', 2),
-((SELECT id_categoria FROM categorias WHERE slug = 'naturaleza'), 'Ríos y Travesías', 'rios-y-travesias', 'Ríos y Travesías', 'Rutas diseñadas para quienes buscan adrenalina, desafío físico y contacto directo con los ríos de la Sierra Norte. Senderos que combinan cruces de agua, cañones y terrenos exigentes, reservados para personas con muy buena condición física y experiencia en caminatas de montaña. Cada itinerario incluye advertencias claras sobre accesibilidad y seguridad.', '/img/iconos/naturaleza-rios-y-travesias.png', 3),
-((SELECT id_categoria FROM categorias WHERE slug = 'naturaleza'), 'Agroturismo y Comunidad', 'agroturismo', 'Agroturismo y Comunidad', 'Rutas que invitan a descubrir la riqueza cultural y productiva de Xicotepec. Un recorrido por cafetales, comunidades nahuas y tradiciones locales, diseñado para quienes buscan una experiencia inmersiva, educativa y de conexión humana. Estas rutas ofrecen un ritmo pausado y accesible, promoviendo el turismo responsable y el apoyo directo a las economías locales.', '/img/iconos/naturaleza-agroturismo.png', 4),
-((SELECT id_categoria FROM categorias WHERE slug = 'festividades-y-tradiciones'), 'Ferias y Eventos', 'ferias', 'FERIAS Y EVENTOS ANUALES', NULL, '/img/iconos/festividades-y-tradiciones-ferias.png', 1),
-((SELECT id_categoria FROM categorias WHERE slug = 'festividades-y-tradiciones'), 'Celebraciones Religiosas', 'celebraciones-religiosas', 'CELEBRACIONES RELIGIOSAS', NULL, '/img/iconos/festividades-y-tradiciones-celebraciones-religiosas.png', 2),
-((SELECT id_categoria FROM categorias WHERE slug = 'festividades-y-tradiciones'), 'Tradiciones Nahuas', 'rituales-nahuas', 'TRADICIONES Y RITUALES NAHUAS', NULL, '/img/iconos/festividades-y-tradiciones-rituales-nahuas.png', 3),
-((SELECT id_categoria FROM categorias WHERE slug = 'festividades-y-tradiciones'), 'Eventos Culturales', 'eventos-culturales', 'EVENTOS CULTURALES Y ARTESANALES', NULL, '/img/iconos/festividades-y-tradiciones-eventos-culturales.png', 4),
-((SELECT id_categoria FROM categorias WHERE slug = 'servicios-turisticos'), 'Hospedaje', 'hospedaje', 'Hospedajes', NULL, '/img/iconos/servicios-turisticos-hospedaje.png', 1),
-((SELECT id_categoria FROM categorias WHERE slug = 'servicios-turisticos'), 'Transporte y Movilidad', 'transporte', 'Transporte y Movilidad', NULL, '/img/iconos/servicios-turisticos-transporte.png', 2),
-((SELECT id_categoria FROM categorias WHERE slug = 'servicios-turisticos'), 'Guías Turísticos', 'guias', 'Guías Turísticos', NULL, '/img/iconos/servicios-turisticos-guias.png', 3),
-((SELECT id_categoria FROM categorias WHERE slug = 'servicios-turisticos'), 'Centros de Información', 'centros-de-informacion', 'Centros de Información', NULL, '/img/iconos/servicios-turisticos-centros-de-informacion.png', 4);
+Repostería Tradicional: Las famosas galletas esponjadas (un pan tostado, hueco y crujiente muy característico) y el marquesote (pan esponjoso a base de huevo).'),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'gastronomia' AND s.slug = 'mercado-y-tianguis'), 'Mercado Municipal', NULL),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'cultura-e-historia' AND s.slug = 'arquitectura'), 'Arquitectura', NULL),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'cultura-e-historia' AND s.slug = 'patrimonio-y-monumentos'), 'Patrimonio y Monumentos', NULL),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'cultura-e-historia' AND s.slug = 'museos-y-centros-culturales'), 'Museos y Centros Culturales', NULL),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'cultura-e-historia' AND s.slug = 'cultura-nahua'), 'Cultura Nahua y Totonaca', NULL),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'naturaleza' AND s.slug = 'cascadas-y-pozas'), 'Cascadas y Pozas', 'Rutas que conectan con el agua como protagonista. Cascadas, arroyos y pozas naturales seleccionadas por su valor paisajístico y su facilidad de acceso. Una invitación a vivir la Sierra Norte de Xicotepec desde su elemento más refrescante, con opciones para todos los niveles y una guía clara sobre qué esperar en cada tramo.'),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'naturaleza' AND s.slug = 'senderos-y-miradores'), 'Senderos y Miradores', 'Rutas que invitan a elevar la mirada y sumergirse en el bosque de niebla. Senderos de montaña y miradores estratégicos que revelan la inmensidad de la Sierra Norte de Puebla, diseñados para quienes buscan contemplación, fotografía y conexión con la altitud. Cada itinerario detalla el esfuerzo físico y las condiciones climáticas para una experiencia segura.'),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'naturaleza' AND s.slug = 'rios-y-travesias'), 'Ríos y Travesías', 'Rutas diseñadas para quienes buscan adrenalina, desafío físico y contacto directo con los ríos de la Sierra Norte. Senderos que combinan cruces de agua, cañones y terrenos exigentes, reservados para personas con muy buena condición física y experiencia en caminatas de montaña. Cada itinerario incluye advertencias claras sobre accesibilidad y seguridad.'),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'naturaleza' AND s.slug = 'agroturismo'), 'Agroturismo y Comunidad', 'Rutas que invitan a descubrir la riqueza cultural y productiva de Xicotepec. Un recorrido por cafetales, comunidades nahuas y tradiciones locales, diseñado para quienes buscan una experiencia inmersiva, educativa y de conexión humana. Estas rutas ofrecen un ritmo pausado y accesible, promoviendo el turismo responsable y el apoyo directo a las economías locales.'),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'festividades-y-tradiciones' AND s.slug = 'ferias'), 'FERIAS Y EVENTOS ANUALES', NULL),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'festividades-y-tradiciones' AND s.slug = 'celebraciones-religiosas'), 'CELEBRACIONES RELIGIOSAS', NULL),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'festividades-y-tradiciones' AND s.slug = 'rituales-nahuas'), 'TRADICIONES Y RITUALES NAHUAS', NULL),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'festividades-y-tradiciones' AND s.slug = 'eventos-culturales'), 'EVENTOS CULTURALES Y ARTESANALES', NULL),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'servicios-turisticos' AND s.slug = 'hospedaje'), 'Hospedajes', NULL),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'servicios-turisticos' AND s.slug = 'transporte'), 'Transporte y Movilidad', NULL),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'servicios-turisticos' AND s.slug = 'guias'), 'Guías Turísticos', NULL),
+((SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), (SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = 'servicios-turisticos' AND s.slug = 'centros-de-informacion'), 'Centros de Información', NULL);
 
 INSERT INTO tipos_accesibilidad (clave, nombre, icono) VALUES
 ('rampa', 'Acceso con rampa para silla de ruedas', '/img/rampa.webp'),

@@ -5,14 +5,20 @@ export const heroes = {
   home: "/img/91faa4d60264.webp",
   estados: "/img/4193214168b3.webp",
   acerca: "/img/eadff7535f84.webp",
-  puebla: "/img/4603dbdd1939.webp",
 };
 
 export const API = {
   estados: "/api/v1/estados",
+  estado: (slug) => `/api/v1/estados/${slug}`,
   destinos: "/api/v1/destinos",
   destino: (slug) => `/api/v1/destinos/${slug}`,
 };
+
+// Solo las categorías y pestañas que ya tienen lugares cargados
+export const categoriasConContenido = (categorias) =>
+  categorias
+    .map((c) => ({ ...c, subcategorias: c.subcategorias.filter((s) => s.atractivos.length > 0) }))
+    .filter((c) => c.subcategorias.length > 0);
 
 export const TELEFONO_GENERAL = "764 764 0212";
 

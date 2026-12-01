@@ -6,7 +6,7 @@
  * - Nunca guarda rutas privadas de la API (inicio de sesión, administración).
  * Cambia VERSION cuando quieras forzar que los usuarios descarguen todo de nuevo.
  */
-const VERSION = "xplora-v3";
+const VERSION = "xplora-v4";
 const BASE = ["/", "/index.html", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 const API_PUBLICA = /^\/api\/v1\/(estados|destinos)(\/[\w-]+)?$/;
 const RE_IMAGEN = /\/(?:img|images|assets)\/[\w\-/.]+\.(?:webp|png|jpe?g|svg)/g;
@@ -24,14 +24,18 @@ async function descubrirArchivos() {
   assets.forEach((a) => archivos.add(a));
   for (const js of assets.filter((a) => a.endsWith(".js"))) buscarImagenes(await (await fetch(js)).text());
 
-  // 2. Los datos: estados, destinos y el contenido de cada destino con portal
+  // 2. Los datos: estados, destinos y la página de cada estado/destino con portal
   const api = ["/api/v1/estados", "/api/v1/destinos"];
-  try {
-    const destinos = await (await fetch("/api/v1/destinos", { cache: "no-store" })).json();
-    destinos.filter((d) => d.tiene_portal).forEach((d) => api.push(`/api/v1/destinos/${d.slug}`));
-  } catch {
-    /* sin API: se guardará cuando el usuario navegue */
-  }
+  const conPortal = async (lista, ruta) => {
+    try {
+      const filas = await (await fetch(lista, { cache: "no-store" })).json();
+      filas.filter((f) => f.tiene_portal).forEach((f) => api.push(`${ruta}/${f.slug}`));
+    } catch {
+      /* sin API: se guardará cuando el usuario navegue */
+    }
+  };
+  await conPortal("/api/v1/estados", "/api/v1/estados");
+  await conPortal("/api/v1/destinos", "/api/v1/destinos");
   for (const url of api) {
     try {
       const res = await fetch(url, { cache: "no-store" });
