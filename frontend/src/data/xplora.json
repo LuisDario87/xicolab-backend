@@ -1,0 +1,1759 @@
+{
+ "categorias": [
+  {
+   "slug": "gastronomia",
+   "titulo": "Gastronomía",
+   "subcategorias": [
+    {
+     "slug": "restaurantes",
+     "titulo": "Restaurantes",
+     "seccion": "Restaurantes",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "card",
+       "image": "/img/0828e92b6272.webp",
+       "title": "Parrilladas “Don Mundo”",
+       "desc": "Parrilladas de Carne ahumada receta dela casa. TradicIonal sabor de la cocina regional del Norte de Puebla. Productos de Parrilladas Don Mundo: Chorizo ahumado de Cerdo y pollo, Costilla de Cerdo en Salsa Don Mundo, Pollo Ahumado, y una extensa variedad de platillos de recetas inèditas. Ademas sopa de mèdula, Hongos y consomè de Mollejas.",
+       "access": [
+        "braille",
+        "senas",
+        "rampa",
+        "estacionamiento"
+       ],
+       "map": true,
+       "phone": false
+      },
+      {
+       "type": "card",
+       "image": "/img/749a23c997a0.webp",
+       "title": "La Terraza",
+       "desc": "Restaurante ubicado dentro del Hotel Plaza San Carlos en el corazón de Xicotepec de Juárez, Puebla. Prueba la deliciosa comida tradicional de la región y disfruta de la vista desde nuestra terraza.",
+       "access": [
+        "braille",
+        "senas",
+        "rampa"
+       ],
+       "map": true,
+       "phone": false
+      },
+      {
+       "type": "card",
+       "image": "/img/65e2a9813a61.webp",
+       "title": "Colibrí “La Casa de Piedra”",
+       "desc": "Cocina mexicana con toques internacionales, estilo \"del huerto a tu mesa\" en donde el menú esta elaborado en su mayoría con productos orgánicos, buscamos enaltecer los ingredientes de temporada gracias a un trabajo en conjunto entre naturaleza, productores y soñadores que creemos que todos merecemos comer bien.",
+       "access": [
+        "braille",
+        "senas",
+        "estacionamiento"
+       ],
+       "map": true,
+       "phone": false
+      }
+     ],
+     "icono": "/img/iconos/gastronomia-restaurantes.png"
+    },
+    {
+     "slug": "cafeterias",
+     "titulo": "Cafeterías",
+     "seccion": "Cafeterías",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "card",
+       "image": "/img/fe71a5ad8e81.webp",
+       "title": "Lukka Bubble Waffles & Breakfast",
+       "desc": "Lukka Bubble Waffles ofrece vistosos waffles con helado y toppings premium junto a platos abundantes como burritos gigantes, chilaquiles y molcajetes de carnes. Su barra destaca por su café de especialidad, frappés y coloridas bebidas Bobba con perlas explosivas para llevar.",
+       "access": [
+        "braille",
+        "senas",
+        "rampa",
+        "estacionamiento"
+       ],
+       "map": true,
+       "phone": false
+      },
+      {
+       "type": "card",
+       "image": "/img/33adb8de888e.webp",
+       "title": "La Tostadora",
+       "desc": "Ofrece desayunos y antojitos tradicionales como chilaquiles con cecina, tlacoyos, enchiladas y molotes, además de opciones modernas como baguettes, hamburguesas y burritos. Su barra complementa con café artesanal de la región, pan con nata, pan de elote y smoothies nutritivos.",
+       "access": [
+        "braille",
+        "senas",
+        "rampa"
+       ],
+       "map": true,
+       "phone": false
+      },
+      {
+       "type": "card",
+       "image": "/img/72266beabf1f.webp",
+       "title": "Caffeteo",
+       "desc": "Ofrece un menú urbano e innovador que destaca por sus hamburguesas gourmet en pan brioche casero, paninos, hot dogs hawaianos y banderillas coreanas (con panko o Flamin' Hot). Su barra es famosa por sus frappés temáticos (de Gansito, Ferrero o Mazapán), café regional, granizados y su icónica bebida \"Acachulada\".",
+       "access": [
+        "braille",
+        "senas",
+        "estacionamiento"
+       ],
+       "map": true,
+       "phone": false
+      }
+     ],
+     "icono": "/img/iconos/gastronomia-cafeterias.png"
+    },
+    {
+     "slug": "vinos-y-licores",
+     "titulo": "Vinos y Licores",
+     "seccion": "Vinos y Licores",
+     "intro": "En Xicotepec, la abundancia de frutas silvestres y el café de alta calidad han dado origen a una emblemática producción de licores macerados y destilados artesanales:\n\nLicor (o Vino) de Acachul: Es la bebida insignia indiscutible de Xicotepec. Se elabora a partir del acachul, una pequeña fruta o cereza silvestre que crece en las partes altas de la sierra. Su preparación consiste en exprimir la fruta y macerar su jugo en aguardiente de caña junto con azúcar. Tiene un color rojizo oscuro y un sabor marcadamente agridulce.\nLicor de Café: Aprovechando que Xicotepec es uno de los productores de café más importantes de Puebla, se elabora un licor excepcional de sabor profundo. Utiliza granos selectos de especialidad macerados en alcohol de caña, dando como resultado un digestivo dulce y aromático.\nVinos y Licores de Frutas Locales: Además del acachul, los artesanos fermentan y maceran frutos de temporada de la región. Destacan los licores y vinos de jobo (una fruta tropical amarilla), capulín, maracuyá, guanábana y naranja.\nLa \"Acachulada\" o Coctelería Local: El licor tradicional ha evolucionado hacia la barra moderna. En los establecimientos de Xicotepec es sumamente popular pedir una \"Acachulada\" o \"Acachulita\", un cóctel refrescante que combina el licor de acachul con tequila, jugo de limón y refresco de toronja.",
+     "bloques": [
+      {
+       "type": "gallery",
+       "images": [
+        "/img/181de9c0f521.webp",
+        "/img/48dcf9235d6b.webp",
+        "/img/4b6e2f45b5b9.webp",
+        "/img/d26b0e6057d5.webp"
+       ]
+      },
+      {
+       "type": "heading",
+       "text": "Dónde comprar productos típicos"
+      },
+      {
+       "type": "card",
+       "image": "/img/2af32bdeb021.webp",
+       "title": "Portales y Centro Historico",
+       "desc": "Alrededor del jardín central y bajo los portales principales, diversos comercios y pequeños locales exhiben los jamoncillos de pepita de calabaza cortados en barras o figuras, así como frascos de conservas de higo o tejocote y botellas de licor de acachul.",
+       "access": [],
+       "map": true,
+       "phone": false
+      },
+      {
+       "type": "card",
+       "image": "/img/b4bc663e40f8.webp",
+       "title": "La Molienda",
+       "desc": "Es uno de los locales tradicionales más icónicos para adquirir botellas artesanales preparadas en la región. Destaca por ofrecer una gran variedad de opciones de regalos y licores típicos listos para llevar.",
+       "access": [
+        "braille",
+        "senas",
+        "rampa"
+       ],
+       "map": true,
+       "phone": false
+      },
+      {
+       "type": "card",
+       "image": "/img/78ee5fa41a8d.webp",
+       "title": "Bar “El Gallo”",
+       "desc": "Si además de comprar botellas buscas probar las famosas \"Acachuladas\" o licores servidos al momento en un ambiente tradicional y casual, este lugar cuenta con una excelente barra de licores regionales y cócteles.",
+       "access": [
+        "braille",
+        "senas",
+        "rampa"
+       ],
+       "map": true,
+       "phone": false
+      }
+     ],
+     "icono": "/img/iconos/gastronomia-vinos-y-licores.png"
+    },
+    {
+     "slug": "dulces-tipicos",
+     "titulo": "Dulces Típicos",
+     "seccion": "Dulces Típicos",
+     "intro": "La gastronomía dulce de Xicotepec destaca por el uso de frutos locales, semillas y técnicas tradicionales de preparación. Entre sus tesoros más representativos se encuentran:\n\nJamoncillos de Pepita y Semillas: Elaborados artesanalmente con base de pepita de calabaza, ofreciendo también variantes con ingredientes de la región como café, cacahuate, nuez y macadamia.\nMacadamia Garapiñada: Un producto insignia de la zona gracias al cultivo local de esta fina nuez, que se tuesta y cubre con una capa crujiente de azúcar.\nFrutas en Conserva y Cristalizadas: Manjares como el chilacayote, la calabaza, el camote y los higos, cocinados lentamente en almíbar de piloncillo.\nBolas de Tamarindo: Esferas de pulpa natural que combinan lo dulce con el toque picante y tradicional del chiltepín.\nRepostería Tradicional: Las famosas galletas esponjadas (un pan tostado, hueco y crujiente muy característico) y el marquesote (pan esponjoso a base de huevo).",
+     "bloques": [
+      {
+       "type": "gallery",
+       "images": [
+        "/img/c5cfc3121c57.webp",
+        "/img/422c8006ebdd.webp",
+        "/img/c2123ac61da1.webp",
+        "/img/3bebab984a7c.webp"
+       ]
+      },
+      {
+       "type": "heading",
+       "text": "Dónde comprar productos típicos"
+      },
+      {
+       "type": "card",
+       "image": "/img/2af32bdeb021.webp",
+       "title": "Portales y Centro Historico",
+       "desc": "Alrededor del jardín central y bajo los portales principales, diversos comercios y pequeños locales exhiben los jamoncillos de pepita de calabaza cortados en barras o figuras, así como frascos de conservas de higo o tejocote y botellas de licor de acachul.",
+       "access": [],
+       "map": true,
+       "phone": false
+      },
+      {
+       "type": "card",
+       "image": "/img/a9d4438d0bce.webp",
+       "title": "Mercado Municipal Hermilio Amador",
+       "desc": "Es el corazón del comercio local. En los pasillos interiores y en los accesos exteriores vas a encontrar puestos dedicados exclusivamente a la venta de dulces regionales. Es el mejor lugar para conseguir las esferas de tamarindo con chiltepín, las calabazas y chilacayotes en piloncillo, y las tradicionales galletas esponjadas por bolsas.",
+       "access": [],
+       "map": true,
+       "phone": false
+      },
+      {
+       "type": "card",
+       "image": "/img/b718ec5d810a.webp",
+       "title": "Talleres de Macadamia y Cafeterías",
+       "desc": "Para la macadamia garapiñada o natural, además de los mercados, las cafeterías del centro de la ciudad y las tiendas de artesanías dedicadas al café suelen tener exhibidores con empaques listos para regalo.",
+       "access": [],
+       "map": true,
+       "phone": false
+      }
+     ],
+     "icono": "/img/iconos/gastronomia-dulces-tipicos.png"
+    },
+    {
+     "slug": "mercado-y-tianguis",
+     "titulo": "Mercado y Tianguis",
+     "seccion": "Mercado Municipal",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "card",
+       "image": "/img/f553a0784c10.webp",
+       "title": "Mercado Municipal de Xicotepec",
+       "desc": "Ubicado en el centro de este Pueblo Mágico, el Mercado Municipal Hermilo Amador es el principal punto de encuentro comercial y gastronómico de Xicotepec. En sus pasillos encontrarás productos frescos de la Sierra Norte de Puebla, café de altura, dulces tradicionales y una gran variedad de antojitos típicos como molotes, tamales y mole.\nUbicación: Plaza de la Constitución y calle Libertad, Col. Centro, C.P. 73080, Xicotepec de Juárez, Puebla.\nHorario habitual: Lunes a domingo, de 8:00 a. m. a 7:00 p. m. (los domingos presenta mayor actividad y afluencia).",
+       "access": [],
+       "map": true,
+       "phone": false
+      },
+      {
+       "type": "heading",
+       "text": "Tianguis"
+      },
+      {
+       "type": "card",
+       "image": "/img/a27177f97ddc.webp",
+       "title": "Tianguis de Xicotepec",
+       "desc": "Días de instalación: Se lleva a cabo los domingos y los jueves en las calles del centro. El tianguis dominical es especialmente tradicional y concurrido.\nQué encontrar:\nGastronomía: Zacahuil (los domingos), antojitos mexicanos, tacos, huaraches, quesadillas y comida corrida.\nProductos frescos: Gran variedad de frutas de temporada, verduras, legumbres, carnes e inciensos para altares.\nArtesanías y textiles: Bordados tradicionales, cestería alfarería y piezas hechas por manos indígenas de la Sierra Norte de Puebla.",
+       "access": [],
+       "map": true,
+       "phone": false
+      }
+     ],
+     "icono": "/img/iconos/gastronomia-mercado-y-tianguis.png"
+    }
+   ],
+   "hero": "/img/4bd698e8860d.webp"
+  },
+  {
+   "slug": "cultura-e-historia",
+   "titulo": "Cultura e Historia",
+   "subcategorias": [
+    {
+     "slug": "arquitectura",
+     "titulo": "Arquitectura",
+     "seccion": "Arquitectura",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "duo",
+       "label": "01 / ARQUITECTURA",
+       "cols": [
+        {
+         "title": "Parroquia de San Juan Bautista",
+         "images": [
+          "/img/642a7dcf45c0.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Templo construido en el siglo XVI por monjes agustinos y remodelado con estilo neogótico inspirado en Notre Dame, destacando por sus torres amarillas, rosetones y muros de piedra."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Iturbide 4, Col Centro, 73080 Xicotepec de Juárez, Pue."
+          }
+         ]
+        },
+        {
+         "title": "Portales del Centro Histórico",
+         "images": [
+          "/img/39b98f1d9f56.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Conjunto de arquerías tradicionales que rodean la plaza principal, punto de reunión social y comercial con arquitectura típica de la Sierra Norte."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Col Centro, 73080 Xicotepec de Juárez, Pue."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "02 / ARQUITECTURA",
+       "cols": [
+        {
+         "title": "Palacio Municipal de Xicotepec",
+         "images": [
+          "/img/38feab77b8bf.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Edificio gubernamental de corte neoclásico y tradicional frente al zócalo, en cuyo interior alberga murales que narran la historia y cultura del municipio."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Pl. de La Constitución, Col Centro, 73080 Xicotepec de Juárez, Pue."
+          }
+         ]
+        },
+        {
+         "title": "Casonas Cafetaleras Antiguas",
+         "images": [
+          "/img/a25ab1cdb8a4.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Residencias de finales del siglo XIX y principios del XX con techos de teja a dos aguas, balcones de herrería y patios centrales que reflejan el auge económico del café en la región."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Primer cuadro del Centro Histórico (calles Venustiano Carranza, Juárez e Hidalgo), Xicotepec de Juárez."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "03 / ARQUITECTURA",
+       "cols": [
+        {
+         "title": "Capilla de Guadalupe",
+         "images": [
+          "/img/954335933f3f.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Templo tradicional de fachada blanca con detalles en rojo, techo a dos aguas y campanario abierto de concreto, ubicado al pie del Cerro de Cojolico."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Faldas del Cerro de Cojolico (acceso al Mirador de la Cruz), Xicotepec de Juárez, Puebla."
+          }
+         ]
+        },
+        {
+         "title": "Mirador de la Cruz Celestial",
+         "images": [
+          "/img/291293aa102c.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Obra arquitectónica moderna inaugurada en 2020 en la cima del Cerro de Cojolico, compuesta por una cruz monumental de acero y cristal de 30 metros y una plataforma panorámica de vidrio templado sobre la barranca."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Cima del Cerro de Cojolico, Xicotepec de Juárez, Puebla."
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "icono": "/img/iconos/cultura-e-historia-arquitectura.svg"
+    },
+    {
+     "slug": "patrimonio-y-monumentos",
+     "titulo": "Patrimonio y Monumentos",
+     "seccion": "Patrimonio y Monumentos",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "duo",
+       "label": "01 / PATRIMONIO Y MONUMENTOS",
+       "cols": [
+        {
+         "title": "Monumental Virgen de Guadalupe",
+         "images": [
+          "/img/ad2749df915c.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Escultura monumental de 23 metros de altura creada por el escultor Miguel Vargas Martínez, símbolo panorámico y espiritual visible desde distintos puntos de la ciudad."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Cima del Cerro del Tabacal (Camino al Mirador s/n), Xicotepec de Juárez, Puebla."
+          }
+         ]
+        },
+        {
+         "title": "Monumento al Café y Letras Turísticas",
+         "images": [
+          "/img/8cbe7aaad2b4.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Escultura emblemática de dos manos gigantes que sostienen granos de café acompañada de las letras monumentales de Xicotepec, representando la identidad agrícola y hospitalidad del municipio."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Explanada de la Plaza de la Constitución (Zócalo), Colonia Centro, Xicotepec de Juárez, Puebla."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "02 / PATRIMONIO Y MONUMENTOS",
+       "cols": [
+        {
+         "title": "Kiosco Central de Xicotepec",
+         "images": [
+          "/img/d228d66eb3e4.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Estructura tradicional ubicada en el corazón del jardín central, punto de referencia histórico y escenario habitual de eventos cívicos, culturales y musicales."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Centro de la Plaza de la Constitución, Colonia Centro, Xicotepec de Juárez, Puebla."
+          }
+         ]
+        },
+        {
+         "title": "Murales Históricos del Palacio Municipal",
+         "images": [
+          "/img/b90b5b800bf0.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Obra pictórica patrimonial en el interior del edificio gubernamental que plasma las raíces prehispánicas totonacas y nahuas, la época colonial, la Revolución Mexicana y la cultura cafetalera."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Interior del Palacio Municipal, Plaza de la Constitución #1, Colonia Centro, Xicotepec de Juárez, Puebla."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "03 / PATRIMONIO Y MONUMENTOS",
+       "cols": [
+        {
+         "title": "Monumento al Cafetero",
+         "images": [
+          "/img/983267b295f4.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Escultura conmemorativa dedicada a los productores y jornaleros cafetaleros de la Sierra Norte de Puebla, símbolo del esfuerzo agrícola y la tradición que dio identidad y auge económico al municipio."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Plaza de la Constitución (a un costado de los Arcos Monumentales), Colonia Centro, Xicotepec de Juárez, Puebla."
+          }
+         ]
+        },
+        {
+         "title": "Arcos Monumentales de Bienvenida",
+         "images": [
+          "/img/96a7613c79ab.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Estructura monumental de piedra volcánica con tres arcos de acceso que reciben a los visitantes con el saludo en náhuatl \"Ximopanoltih\" (Bienvenidos) y el emblema de Pueblo Mágico, reflejando la identidad indígena y hospitalidad del municipio."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Perímetro de la Plaza de la Constitución (Av. Zaragoza y Calle Hidalgo), Colonia Centro, Xicotepec de Juárez."
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "icono": "/img/iconos/cultura-e-historia-patrimonio-y-monumentos.svg"
+    },
+    {
+     "slug": "museos-y-centros-culturales",
+     "titulo": "Museos y Centros Culturales",
+     "seccion": "Museos y Centros Culturales",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "duo",
+       "label": "01 / MUSEOS Y CENTROS CULTURALES",
+       "cols": [
+        {
+         "title": "Museo Casa Carranza",
+         "images": [
+          "/img/b98de6d87ef7.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Templo construido en el siglo XVI por monjes agustinos y remodelado con estilo neogótico inspirado en Notre Dame, destacando por sus torres amarillas, rosetones y muros de piedra."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Calle Zaragoza s/n, Colonia Centro, Xicotepec de Juárez, Puebla (a dos cuadras del Zócalo)."
+          }
+         ]
+        },
+        {
+         "title": "Casa de la Cultura Xicotepec",
+         "images": [
+          "/img/64b305eccab8.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Espacio comunitario dedicado a la enseñanza artística, exposiciones temporales de pintura y fotografía, talleres de danza y preservación del folclor local."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Calle Hidalgo / Zona Centro (a unas cuadras de la Plaza de la Constitución), Xicotepec de Juárez, Puebla."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "02 / MUSEOS Y CENTROS CULTURALES",
+       "cols": [
+        {
+         "title": "Museo Restaurante Trilobit",
+         "images": [
+          "/img/65f94429773e.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Espacio cultural y gastronómico único en la región que exhibe una fascinante colección privada de fósiles marinos, trilobites, amonites, minerales y piezas paleontológicas milenarias en un ambiente temático y educativo."
+          },
+          {
+           "label": "Ubicación",
+           "value": "C. Mina, Col la Rivera, 73080 Xicotepec de Juárez, Pue."
+          }
+         ]
+        },
+        {
+         "title": "Centro Cultural y Artístico de Xicotepec",
+         "images": [
+          "/img/9754d4dfcd18.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Recinto dedicado a la promoción del arte, la música, la danza y las exposiciones locales, funcionando como punto de encuentro creativo para talleres, eventos culturales y preservación del talento serrano."
+          },
+          {
+           "label": "Ubicación",
+           "value": "La Alegría 81, La Esperanza, Col Centro, 73080 Xicotepec de Juárez, Pue."
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "icono": "/img/iconos/cultura-e-historia-museos-y-centros-culturales.svg"
+    },
+    {
+     "slug": "cultura-nahua",
+     "titulo": "Cultura Nahua y Totonaca",
+     "seccion": "Cultura Nahua y Totonaca",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "duo",
+       "label": "01 / CULTURA NAHUA Y TOTONACA",
+       "cols": [
+        {
+         "title": "Centro Ceremonial La Xochipila",
+         "images": [
+          "/img/4d9e3937225e.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Roca sagrada prehispánica situada en la confluencia de dos arroyos y dedicada a Xochipilli (deidad de las flores, el canto y la danza), donde médicos tradicionales y habitantes realizan limpias, rituales y ofrendas de agradecimiento."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Calle Xochipila / Barrio de La Xochipila (en la hondonada junto al arroyo, a unas cuadras del Centro), Xicotepec de Juárez, Puebla."
+          }
+         ]
+        },
+        {
+         "title": "Fiesta de San Juan y Solsticio de Verano (24 de junio)",
+         "images": [
+          "/img/089bd293b162.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Celebración ancestral sincrética que une el culto prehispánico al agua y a la tierra con la festividad patronal, reuniendo a danzantes tradicionales, curanderos y peregrinos con velas, flores e incienso en La Xochipila."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Centro Ceremonial La Xochipila y Parroquia de San Juan Bautista, Xicotepec de Juárez, Puebla."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "02 / CULTURA NAHUA Y TOTONACA",
+       "cols": [
+        {
+         "title": "Danza de los Voladores y Quetzales",
+         "images": [
+          "/img/c11ddbd05f64.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Expresiones rituales de origen prehispánico ejecutadas con indumentaria tradicional, penachos multicolores y música de flauta de carrizo y tambor para pedir fertilidad y buenas cosechas a la naturaleza."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Atrio de la Parroquia de San Juan Bautista y explanada de La Xochipila, Xicotepec de Juárez, Puebla."
+          }
+         ]
+        },
+        {
+         "title": "Medicina Tradicional y Herbolaria",
+         "images": [
+          "/img/921594eb3645.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Saberes ancestrales preservados por curanderos, hueseros y parteras indígenas que emplean plantas medicinales de la Sierra Norte, copal y temazcales para el equilibrio físico y espiritual."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Comunidades nahuas y zonas cercanas a La Xochipila / Mercado Municipal de Xicotepec de Juárez, Puebla."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "03 / CULTURA NAHUA Y TOTONACA",
+       "cols": [
+        {
+         "title": "Arte Textil y Bordado Tradicional",
+         "images": [
+          "/img/43368f153f24.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Elaboración artesanal de blusas de manta, quexquémitl y fajas bordadas a mano con motivos florales, aves y figuras geométricas que simbolizan la cosmovisión y biodiversidad serrana."
+          },
+          {
+           "label": "Ubicación",
+           "value": "Mercado Municipal, portales del Centro Histórico y comunidades indígenas de Xicotepec de Juárez, Puebla."
+          }
+         ]
+        },
+        {
+         "title": "",
+         "images": [],
+         "fields": []
+        }
+       ]
+      }
+     ],
+     "icono": "/img/iconos/cultura-e-historia-cultura-nahua.svg"
+    }
+   ],
+   "hero": "/img/680c5c8dee5d.webp"
+  },
+  {
+   "slug": "naturaleza",
+   "titulo": "Naturaleza",
+   "subcategorias": [
+    {
+     "slug": "cascadas-y-pozas",
+     "titulo": "Cascadas y Pozas",
+     "seccion": "Cascadas y Pozas",
+     "intro": "Rutas que conectan con el agua como protagonista. Cascadas, arroyos y pozas naturales seleccionadas por su valor paisajístico y su facilidad de acceso. Una invitación a vivir la Sierra Norte de Xicotepec desde su elemento más refrescante, con opciones para todos los niveles y una guía clara sobre qué esperar en cada tramo.",
+     "bloques": [
+      {
+       "type": "gallery",
+       "images": [
+        "/img/2ce32d6195dc.webp",
+        "/img/1232b861f457.webp",
+        "/img/19dce9f307de.webp",
+        "/img/24e16f80a955.webp"
+       ]
+      },
+      {
+       "type": "heading",
+       "text": "Agua, naturaleza y tranquilidad a tu alcance"
+      },
+      {
+       "type": "place",
+       "title": "La Poza de \"Las Cucas\"",
+       "desc": "Es un destino natural de fácil acceso, ideal para familias y principiantes, donde el visitante puede disfrutar de aguas tranquilas en un ambiente fresco y rodeado de vegetación densa de la Sierra Norte.",
+       "images": [
+        "/img/07cdfc4f1abb.webp",
+        "/img/a04dc5234b11.webp"
+       ],
+       "info": [
+        {
+         "label": "Ubicación",
+         "value": "Se ubica entre las comunidades de Los Limones y San Lorenzo (también referida hacia la zona de Los Arroyos), a unos 20 a 40 minutos del centro de Xicotepec de Juárez, Puebla."
+        },
+        {
+         "label": "Tipo de Camino",
+         "value": "El descenso requiere bajar por caminos de terracería o brecha.\n\nSe recomienda vehículo de doble tracción (4x4), especialmente en época de lluvias.\n\nEl tramo final de caminata es corto (224 m, 4 min) y de pendiente suave, con terreno natural pero transitable."
+        },
+        {
+         "label": "Recomendaciones",
+         "value": "Es aconsejable realizar el recorrido con guía local (como el guía Lucio Sancal) debido a que el sendero implica caminata en medio de la naturaleza y terreno irregular.\n\nLlevar calzado cerrado con tracción, agua, protector solar y repelente.\n\nNo dejar basura en el lugar."
+        }
+       ],
+       "map": true
+      },
+      {
+       "type": "place",
+       "title": "Cascada de Chila",
+       "desc": "Una cascada de aproximadamente 25 metros de altura rodeada de vegetación exuberante y un microclima fresco. El recorrido combina tramos de sendero boscoso con cruces de arroyos menores, culminando en un pozo natural donde es posible refrescarse. Ideal para quienes buscan un destino visualmente impactante sin una exigencia extrema.",
+       "images": [
+        "/img/ae6ed15d97b5.webp",
+        "/img/24e16f80a955.webp"
+       ],
+       "info": [
+        {
+         "label": "Ubicación",
+         "value": "Comunidad de Chila, municipio de Xicotepec de Juárez, Puebla. Acceso desde la carretera Xicotepec-Huauchinango, desviándose en el km 8 hacia la comunidad."
+        },
+        {
+         "label": "Tipo de Camino",
+         "value": "Sendero natural de tierra con tramos empedrados por raíces y rocas.\n\nIncluye dos cruces de arroyo poco profundos (se puede pasar con botas de agua o descalzo).\n\nEl último tramo tiene una pendiente moderada hacia la cascada. Distancia: 3.5 km, Duración: 1:45 h."
+        },
+        {
+         "label": "Recomendaciones",
+         "value": "Se recomienda ir con guía local o persona que conozca la ruta, ya que el desvío desde la carretera principal no está señalizado.\n\nLlevar traje de baño, toalla, calzado que se pueda mojar, agua y snacks.\n\nEvitar visitar en época de lluvias intensas por crecimiento del arroyo."
+        }
+       ],
+       "map": true
+      },
+      {
+       "type": "place",
+       "title": "Cascada El Salto",
+       "desc": "Un recorrido refrescante a través de la vegetación de la Sierra Norte que culmina en una caída de agua de aproximadamente 15 metros de altura. El sonido del agua y el microclima húmedo crean una experiencia sensorial única, ideal para quienes buscan conectar con la naturaleza sin una exigencia extrema.",
+       "images": [
+        "/img/19dce9f307de.webp",
+        "/img/ed71a1d03826.webp"
+       ],
+       "info": [
+        {
+         "label": "Ubicación",
+         "value": "Comunidad de Chila, municipio de Xicotepec de Juárez, Puebla. Acceso desde la carretera Xicotepec-Huauchinango, desviándose en el km 8 hacia la comunidad."
+        },
+        {
+         "label": "Tipo de Camino",
+         "value": "Sendero natural de tierra con tramos empedrados por raíces y rocas.\n\nIncluye dos cruces de arroyo poco profundos (se puede pasar con botas de agua o descalzo).\n\nEl último tramo tiene una pendiente moderada hacia la cascada. Distancia: 3.5 km, Duración: 1:45 h."
+        },
+        {
+         "label": "Recomendaciones",
+         "value": "Se recomienda ir con guía local o persona que conozca la ruta, ya que el desvío desde la carretera principal no está señalizado.\n\nLlevar traje de baño, toalla, calzado que se pueda mojar, agua y snacks.\n\nEvitar visitar en época de lluvias intensas por crecimiento del arroyo."
+        }
+       ],
+       "map": true
+      }
+     ],
+     "icono": "/img/iconos/naturaleza-cascadas-y-pozas.png"
+    },
+    {
+     "slug": "senderos-y-miradores",
+     "titulo": "Senderos y Miradores",
+     "seccion": "Senderos y Miradores",
+     "intro": "Rutas que invitan a elevar la mirada y sumergirse en el bosque de niebla. Senderos de montaña y miradores estratégicos que revelan la inmensidad de la Sierra Norte de Puebla, diseñados para quienes buscan contemplación, fotografía y conexión con la altitud. Cada itinerario detalla el esfuerzo físico y las condiciones climáticas para una experiencia segura.",
+     "bloques": [
+      {
+       "type": "gallery",
+       "images": [
+        "/img/283c1106369f.webp",
+        "/img/034775c5cac8.webp",
+        "/img/f4bb04a926cf.webp",
+        "/img/6784a898ef05.webp"
+       ]
+      },
+      {
+       "type": "heading",
+       "text": "Vistas panorámicas y senderos envueltos en neblina"
+      },
+      {
+       "type": "place",
+       "title": "Cerro Los Limones",
+       "desc": "Una aventura de senderos envueltos en una neblina refrescante y densa. El Cerro de Los Limones ofrece un microclima único con vegetación exuberante y paisajes etéreos, ideal para quienes buscan conectarse con la naturaleza en un ambiente de tranquilidad, frescura y misterio.",
+       "images": [
+        "/img/6784a898ef05.webp",
+        "/img/f4bb04a926cf.webp"
+       ],
+       "info": [
+        {
+         "label": "Ubicación",
+         "value": "Comunidad de Los Limones, Xicotepec de Juárez, Puebla (parte de las zonas núcleo de los Senderos de Xicotepec)."
+        },
+        {
+         "label": "Tipo de Camino",
+         "value": "Sendero natural de tierra y lodo debido a la humedad constante de la neblina.\n\nPresenta raíces de árboles expuestas y rocas resbalosas.\n\nLa visibilidad puede reducirse drásticamente en ciertas horas del día, lo que exige precaución en los bordes del sendero. (6 km, 2:30 h)."
+        },
+        {
+         "label": "Recomendaciones",
+         "value": "Se recomienda salir temprano (antes de las 10:00 AM) para evitar la neblina más densa si se tiene poca experiencia.\n\nLlevar ropa abrigadora y cortavientos (la temperatura desciende notablemente), botas de trekking con excelente tracción, impermeable y una linterna frontal por seguridad."
+        }
+       ],
+       "map": true
+      },
+      {
+       "type": "place",
+       "title": "Vía Panorámica a Nactancas",
+       "desc": "Una ruta de montaña que conduce hacia la comunidad de Nactanca Ejido, ofreciendo vistas abiertas de los valles y laderas de la Sierra Norte. El recorrido combina ascensos graduales con tramos de mirador natural, ideal para quienes buscan contemplación, fotografía de paisaje y una caminata de exigencia moderada en un entorno de bosque de niebla.",
+       "images": [
+        "/img/034775c5cac8.webp",
+        "/img/283c1106369f.webp"
+       ],
+       "info": [
+        {
+         "label": "Ubicación",
+         "value": "Zona núcleo de Nactanca Ejido, municipio de Xicotepec de Juárez, Puebla. Una de las cinco comunidades de acceso al proyecto Senderos de Xicotepec."
+        },
+        {
+         "label": "Tipo de Camino",
+         "value": "Sendero de montaña con caminos de terracería y brecha, de tránsito relativamente fácil pero con ascenso sostenido.\n\nPresenta un desnivel acumulado de 410 m (con un ascenso neto de 210 m), por lo que requiere buena condición física.\n\nEl terreno es firme, aunque algunas zonas pueden estar húmedas o con piedras sueltas. (8.97 km, 2:50 h)."
+        },
+        {
+         "label": "Recomendaciones",
+         "value": "Se recomienda recorrerla con guía local capacitado o apoyándose en la señalética oficial del proyecto y la app de navegación.\n\nLlevar calzado de trekking con tracción, suficiente agua, protector solar y una capa cortavientos, ya que en los tramos altos el viento y la neblina pueden aparecer de forma repentina.\n\nEvitar iniciar el descenso al atardecer."
+        }
+       ],
+       "map": true
+      },
+      {
+       "type": "place",
+       "title": "Los Arroyos",
+       "desc": "Un sendero de inmersión total en la naturaleza que conecta las zonas altas con las áreas de pozas naturales. Rodeado de vegetación densa, el sonido constante del agua acompaña toda la caminata, creando una experiencia refrescante, aventurera y de desconexión total.",
+       "images": [
+        "/img/ad18eb14405b.webp",
+        "/img/cc7c7be923cf.webp"
+       ],
+       "info": [
+        {
+         "label": "Ubicación",
+         "value": "Zona de Los Arroyos, conectando con las zonas de pozas naturales en las afueras de Xicotepec de Juárez."
+        },
+        {
+         "label": "Tipo de Camino",
+         "value": "Brecha de terracería y sendero natural con vegetación densa a los lados.\n\nEl terreno es irregular, con raíces expuestas, piedras y zonas de lodo por la humedad del ambiente. (4 km, 2:00 h)."
+        },
+        {
+         "label": "Recomendaciones",
+         "value": "Uso obligatorio de pantalón largo, repelente de insectos y botas de trekking o tenis con excelente tracción.\n\nNo se recomienda realizar esta ruta en época de lluvias intensas debido al riesgo de resbalones y crecimiento de los arroyos."
+        }
+       ],
+       "map": true
+      }
+     ],
+     "icono": "/img/iconos/naturaleza-senderos-y-miradores.png"
+    },
+    {
+     "slug": "rios-y-travesias",
+     "titulo": "Ríos y Travesías",
+     "seccion": "Ríos y Travesías",
+     "intro": "Rutas diseñadas para quienes buscan adrenalina, desafío físico y contacto directo con los ríos de la Sierra Norte. Senderos que combinan cruces de agua, cañones y terrenos exigentes, reservados para personas con muy buena condición física y experiencia en caminatas de montaña. Cada itinerario incluye advertencias claras sobre accesibilidad y seguridad.",
+     "bloques": [
+      {
+       "type": "gallery",
+       "images": [
+        "/img/f5ff2a3dee74.webp",
+        "/img/ab4649d3bda3.webp",
+        "/img/26c5af499504.webp",
+        "/img/ae6ed15d97b5.webp"
+       ]
+      },
+      {
+       "type": "heading",
+       "text": "Ríos, cañones y travesías de alta exigencia"
+      },
+      {
+       "type": "place",
+       "title": "El Cajón",
+       "desc": "Una ruta alternativa ubicada a solo 30 minutos del centro de Xicotepec de Juárez. Es un recorrido de aproximadamente 8 km que serpentea entre montañas y el río, ofreciendo paisajes de rocas imponentes y vegetación densa de la Sierra Norte. Ideal para quienes buscan una experiencia inmersiva con agua como protagonista.",
+       "images": [
+        "/img/4b5fcfe16454.webp",
+        "/img/c7ae7e5ac581.webp"
+       ],
+       "info": [
+        {
+         "label": "Ubicación",
+         "value": "Zona de El Cajón, a unos 30 minutos del centro de Xicotepec de Juárez, Puebla. Acceso desde la carretera principal con desvío hacia la zona de Los Limones."
+        },
+        {
+         "label": "Tipo de Camino",
+         "value": "Sendero natural de tierra con tramos de brecha, piedras sueltas y raíces expuestas.\n\nEl terreno es irregular y presenta algunas pendientes moderadas.\n\nEl acceso vehicular requiere doble tracción (4x4), especialmente en época de lluvias, ya que el camino de acceso puede enlodarse. (8.37 km, 2:39 h)."
+        },
+        {
+         "label": "Recomendaciones",
+         "value": "Aunque la ruta está relativamente bien marcada, se aconseja ir acompañado o con guía local en la primera visita.\n\nNo apto para sillas de ruedas. Llevar calzado de trekking o tenis con buena tracción (no sandalias), suficiente agua, protector solar y repelente de insectos.\n\nEvitar el recorrido en época de lluvias intensas por el crecimiento del río."
+        }
+       ],
+       "map": true
+      },
+      {
+       "type": "place",
+       "title": "Las Nactancas",
+       "desc": "Una travesía extrema que lleva al visitante al corazón de la zona núcleo de Nactanca Ejido. Es una ruta de alta exigencia física que combina ascensos pronunciados, descensos técnicos y cruces de río, ofreciendo una experiencia de desconexión total en uno de los entornos más salvajes de los Senderos de Xicotepec.",
+       "images": [
+        "/img/26c5af499504.webp",
+        "/img/f5ff2a3dee74.webp"
+       ],
+       "info": [
+        {
+         "label": "Ubicación",
+         "value": "Zona núcleo de Nactanca Ejido, municipio de Xicotepec de Juárez, Puebla. Una de las cinco comunidades de acceso oficial al proyecto Senderos de Xicotepec."
+        },
+        {
+         "label": "Tipo de Camino",
+         "value": "Sendero de montaña con terreno irregular, piedras resbalosas y múltiples cruces de río.\n\nPresenta ascensos y descensos pronunciados que demandan muy buena condición física, equilibrio y experiencia en caminatas de alta montaña.\n\nNo apto para personas con movilidad reducida ni para principiantes. (5 km, 3:00 h)."
+        },
+        {
+         "label": "Recomendaciones",
+         "value": "Se recomienda realizar esta ruta únicamente con guía local certificado.\n\nLlevar botas de trekking con excelente tracción, ropa que se pueda mojar, bolsa impermeable para pertenencias, agua y alimentos energéticos.\n\nNo realizar en época de lluvias por el riesgo de crecida de los ríos. Informar a alguien de confianza sobre el recorrido antes de iniciar."
+        }
+       ],
+       "map": true
+      }
+     ],
+     "icono": "/img/iconos/naturaleza-rios-y-travesias.png"
+    },
+    {
+     "slug": "agroturismo",
+     "titulo": "Agroturismo y Comunidad",
+     "seccion": "Agroturismo y Comunidad",
+     "intro": "Rutas que invitan a descubrir la riqueza cultural y productiva de Xicotepec. Un recorrido por cafetales, comunidades nahuas y tradiciones locales, diseñado para quienes buscan una experiencia inmersiva, educativa y de conexión humana. Estas rutas ofrecen un ritmo pausado y accesible, promoviendo el turismo responsable y el apoyo directo a las economías locales.",
+     "bloques": [
+      {
+       "type": "gallery",
+       "images": [
+        "/img/32d2386f47fc.webp",
+        "/img/fb343246b9ab.webp",
+        "/img/de68b5c98bf5.webp",
+        "/img/57fcde985b4d.webp"
+       ]
+      },
+      {
+       "type": "heading",
+       "text": "Conecta con la tierra y la gente local"
+      },
+      {
+       "type": "place",
+       "title": "Ruta del Café",
+       "desc": "Un recorrido educativo y cultural por las fincas cafetaleras de Xicotepec. El visitante aprende sobre el proceso completo del café de altura: desde la siembra y cosecha del grano hasta el tostado y la degustación. Una experiencia que combina naturaleza, tradición y gastronomía local.",
+       "images": [
+        "/img/fb343246b9ab.webp",
+        "/img/57fcde985b4d.webp"
+       ],
+       "info": [
+        {
+         "label": "Ubicación",
+         "value": "Fincas cafetaleras en las comunidades de San Lorenzo y Los Limones, Xicotepec de Juárez. El punto de encuentro suele ser en el centro de Xicotepec y de ahí se traslada a los visitantes."
+        },
+        {
+         "label": "Tipo de Camino",
+         "value": "Caminata por senderos amplios y bien mantenidos dentro de las parcelas de café.\n\nEl terreno es mayormente plano o con ligera pendiente. Se camina bajo la sombra de los árboles de café, por lo que es fresco y agradable.\n\nApto para la mayoría de las personas, incluyendo familias con niños y adultos mayores activos. (3 km, 2:30 h)."
+        },
+        {
+         "label": "Recomendaciones",
+         "value": "Es obligatorio ir con guía, generalmente el propietario de la finca o un guía local certificado.\n\nLa experiencia incluye degustación de café, por lo que se recomienda no llevar alimentos antes del recorrido.\n\nLlevar ropa cómoda, calzado cerrado y cámara fotográfica."
+        }
+       ],
+       "map": true
+      },
+      {
+       "type": "place",
+       "title": "Circuito San Pedro Ixtla",
+       "desc": "Una ruta rural inmersiva que atraviesa tradicionales cafetales y el corazón de una acogedora comunidad nahua. Ofrece una auténtica experiencia de agroturismo, permitiendo al visitante conocer de cerca el proceso del café de Xicotepec mientras disfruta de paisajes verdes y la calidez de la gente local.",
+       "images": [
+        "/img/32d2386f47fc.webp",
+        "/img/86dcde18dfd3.webp"
+       ],
+       "info": [
+        {
+         "label": "Ubicación",
+         "value": "Comunidad de San Pedro Ixtla, municipio de Xicotepec de Juárez, Puebla."
+        },
+        {
+         "label": "Tipo de Camino",
+         "value": "Senderos rurales de tierra y tramos de terracería dentro de la comunidad.\n\nEl terreno es mayormente plano o con pendientes suaves, pero puede presentar lodo después de las lluvias.\n\nSe recomienda calzado que se pueda ensuciar. (4 km, 2:00 h)."
+        },
+        {
+         "label": "Recomendaciones",
+         "value": "Se recomienda contratar a un guía de la propia comunidad para apoyar la economía local y aprender sobre el proceso del café.\n\nLlevar agua, sombrero y respeto por las costumbres y espacios privados de la comunidad."
+        }
+       ],
+       "map": true
+      }
+     ],
+     "icono": "/img/iconos/naturaleza-agroturismo.png"
+    }
+   ],
+   "hero": "/img/a04dc5234b11.webp"
+  },
+  {
+   "slug": "festividades-y-tradiciones",
+   "titulo": "Festividades y Tradiciones",
+   "subcategorias": [
+    {
+     "slug": "ferias",
+     "titulo": "Ferias y Eventos",
+     "seccion": "FERIAS Y EVENTOS ANUALES",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "duo",
+       "label": "01 / Festividades y tradiciones.",
+       "cols": [
+        {
+         "title": "Feria Regional de la Primavera",
+         "images": [
+          "/img/3a41aabcbabb.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Es una de las celebraciones más importantes de Xicotepec. Se realiza durante Semana Santa y reúne actividades ganaderas, agrícolas, comerciales, artesanales y culturales. También cuenta con espectáculos musicales, exposiciones de floricultura y muestras de productos regionales."
+          },
+          {
+           "label": "Fecha",
+           "value": "Durante Semana Santa, entre marzo y abril."
+          }
+         ]
+        },
+        {
+         "title": "",
+         "images": [
+          "/img/a5f94bb7d0c0.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Actividades destacadas:\nExposición ganadera y agrícola.\nExhibición y venta de flores.\nExposición de artesanías y productos regionales.\nPresentaciones musicales y culturales.\nGastronomía y comercio local.\nActividades recreativas y familiares."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "02 / ARQUITECTURA",
+       "cols": [
+        {
+         "title": "Carnaval",
+         "images": [
+          "/img/d5501440ab49.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Es una celebración llena de música, baile y color. Incluye comparsas, disfraces y danzas tradicionales que reflejan la mezcla de costumbres indígenas y europeas"
+          },
+          {
+           "label": "Fecha",
+           "value": "Fecha: Febrero, generalmente."
+          }
+         ]
+        },
+        {
+         "title": "Dia de muertos",
+         "images": [
+          "/img/d50e28115145.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Es una tradición dedicada a recordar y honrar a los seres queridos que han fallecido. Las familias preparan altares con flores de cempasúchil, veladoras, fotografías, alimentos y otros elementos simbólicos."
+          },
+          {
+           "label": "",
+           "value": "Fecha: 30 de octubre al 2 de noviembre."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "03 / ARQUITECTURA",
+       "cols": [
+        {
+         "title": "Aniversario de Pueblo Mágico",
+         "images": [
+          "/img/6c45902ad1d0.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Xicotepec recibió el nombramiento de Pueblo Mágico el 30 de noviembre de 2012. Este reconocimiento distingue su patrimonio cultural, histórico, natural y gastronómico.\nEl aniversario representa una oportunidad para destacar los atractivos del municipio y promover su identidad turística. Las actividades pueden incluir eventos culturales, presentaciones artísticas, exposiciones y recorridos para dar a conocer sus tradiciones y lugares emblemáticos."
+          }
+         ]
+        },
+        {
+         "title": "",
+         "images": [
+          "/img/a41fdbcfa785.webp"
+         ],
+         "fields": [
+          {
+           "label": "Actividades del aniversario",
+           "value": "Presentaciones de danzas folklóricas.\nConciertos y música regional.\nExposiciones y venta de artesanías.\nMuestras gastronómicas.\nFestival de la Huasteca.\nPresentaciones de huapango."
+          },
+          {
+           "label": "Fecha",
+           "value": "del 28 al 30 de noviembre"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "icono": "/img/iconos/festividades-y-tradiciones-ferias.png"
+    },
+    {
+     "slug": "celebraciones-religiosas",
+     "titulo": "Celebraciones Religiosas",
+     "seccion": "CELEBRACIONES RELIGIOSAS",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "duo",
+       "label": "02/ Celebraciones religiosas",
+       "cols": [
+        {
+         "title": "Fiesta de San Juan Bautista",
+         "images": [
+          "/img/642a7dcf45c0.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "San Juan Bautista es una de las figuras religiosas más importantes de Xicotepec. Su celebración se realiza el 24 de junio y está vinculada con la parroquia que lleva su nombre y con las antiguas tradiciones de La Xochipila.\nDurante esta fecha se llevan a cabo actos religiosos, procesiones y actividades comunitarias. La celebración tiene un significado especial porque coincide con la festividad tradicional dedicada a Juan Techachalco, lo que muestra la convivencia histórica entre las creencias católicas y las prácticas indígenas de la región.\nEsta festividad representa la unión entre la fe, la historia y las raíces culturales de los habitantes de Xicotepec."
+          }
+         ]
+        },
+        {
+         "title": "",
+         "images": [
+          "/img/70b963287e41.webp"
+         ],
+         "fields": [
+          {
+           "label": "Actividades representativas",
+           "value": "Celebraciones religiosas y oraciones.\nProcesiones y muestras de devoción.\nReuniones comunitarias.\nActividades tradicionales relacionadas con La Xochipila."
+          },
+          {
+           "label": "Fecha",
+           "value": "24 de junio"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "02/ Celebraciones religiosas",
+       "cols": [
+        {
+         "title": "Celebración de la Virgen de Guadalupe",
+         "images": [
+          "/img/4b026ec68f50.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "La celebración de la Virgen de Guadalupe es una de las festividades religiosas más importantes del municipio. Tiene como uno de sus principales referentes la monumental imagen de la Virgen de Guadalupe, ubicada en un cerro de Xicotepec y considerada uno de los atractivos religiosos más representativos del lugar.\nCada año, los creyentes acuden para expresar su devoción mediante oraciones, visitas y peregrinaciones. La fecha reúne a familias y grupos religiosos que participan en actividades de agradecimiento y homenaje."
+          }
+         ]
+        },
+        {
+         "title": "",
+         "images": [
+          "/img/212ebb78704a.webp"
+         ],
+         "fields": [
+          {
+           "label": "Actividades representativas",
+           "value": "Peregrinaciones hacia la imagen monumental.\nOraciones y celebraciones religiosas.\nColocación de flores y ofrendas.\nReuniones familiares y comunitarias."
+          },
+          {
+           "label": "Fecha",
+           "value": "12 de diciembre"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "02/ Celebraciones religiosas",
+       "cols": [
+        {
+         "title": "Semana Santa",
+         "images": [
+          "/img/01b7bcd50bb5.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "La Semana Santa es un periodo de reflexión y tradición religiosa en el que se recuerda la pasión, muerte y resurrección de Jesucristo. En Xicotepec, esta celebración forma parte de las actividades de la comunidad católica.\nDurante estos días, los fieles participan en ceremonias religiosas, misas y actividades relacionadas con la representación de los últimos momentos de la vida de Jesús.\nEsta temporada también coincide con la Feria Regional de la Primavera, por lo que el municipio recibe visitantes que buscan participar tanto en las actividades religiosas como en los eventos culturales y turísticos."
+          }
+         ]
+        },
+        {
+         "title": "",
+         "images": [
+          "/img/7e121ca5ca56.webp"
+         ],
+         "fields": [
+          {
+           "label": "Actividades representativas",
+           "value": "Celebraciones litúrgicas.\nMisas y momentos de oración.\nProcesiones religiosas.\nRepresentaciones de la pasión de Cristo, según la programación local."
+          },
+          {
+           "label": "Fecha",
+           "value": "Fecha: Marzo o abril, según el calendario religioso."
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "icono": "/img/iconos/festividades-y-tradiciones-celebraciones-religiosas.png"
+    },
+    {
+     "slug": "rituales-nahuas",
+     "titulo": "Tradiciones Nahuas",
+     "seccion": "TRADICIONES Y RITUALES NAHUAS",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "duo",
+       "label": "03/ Tradiciones y rituales nahuas",
+       "cols": [
+        {
+         "title": "Fiesta de Juan Techachalco",
+         "images": [
+          "/img/d3c76d50faab.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "La fiesta de Juan Techachalco es una de las manifestaciones culturales más importantes de Xicotepec. Se realiza en el Centro Ceremonial de La Xochipila y reúne elementos de las antiguas creencias indígenas con expresiones religiosas que se han incorporado a lo largo de la historia.\nLa celebración comienza con los preparativos del espacio ceremonial, que incluyen la elaboración de ramos, collares y adornos de flores. También participan grupos de danzantes y personas encargadas de preparar alimentos para quienes forman parte de las actividades."
+          }
+         ]
+        },
+        {
+         "title": "",
+         "images": [
+          "/img/df327d7fd603.webp"
+         ],
+         "fields": [
+          {
+           "label": "Activiades tradicionales",
+           "value": "Adorno de la peña con flores.\nElaboración de ramos y collares.\nDanzas tradicionales.\nColocación de ofrendas.\nMúsica ceremonial.\nReuniones de mayordomos y participantes."
+          },
+          {
+           "label": "Fecha",
+           "value": "Noche del 23 y 24 de junio."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "03/ Tradiciones y rituales nahuas",
+       "cols": [
+        {
+         "title": "Ceremonia de enfloramiento",
+         "images": [
+          "/img/9cce97c5dee4.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "El enfloramiento es una práctica tradicional que consiste en adornar el espacio ceremonial con flores y otros elementos simbólicos. Se realiza como una forma de respeto, agradecimiento y preparación para las actividades rituales.\nDurante esta ceremonia se colocan flores y velas en la peña de La Xochipila. Los adornos representan la vida, la naturaleza y la importancia espiritual del lugar."
+          }
+         ]
+        },
+        {
+         "title": "Ofrendas y agradecimiento",
+         "images": [
+          "/img/f66656bcb5b9.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Las ofrendas forman parte esencial de los rituales que se realizan en La Xochipila. A través de ellas, los participantes expresan agradecimiento y realizan peticiones relacionadas con la salud, la prosperidad, el bienestar y las actividades agrícolas.\nEntre los elementos que pueden encontrarse en las ofrendas están las flores, alimentos, veladoras y otros objetos de valor simbólico. Cada elemento tiene un significado dentro de las creencias de quienes participan en las ceremonias."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "03/ Tradiciones y rituales nahuas",
+       "cols": [
+        {
+         "title": "Danzas tradicionales y música ceremonial",
+         "images": [
+          "/img/932d791333d2.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "Las danzas son una forma de transmitir la memoria histórica y cultural de los pueblos originarios. Durante las celebraciones de La Xochipila participan grupos de danzantes que realizan movimientos ceremoniales acompañados por música e instrumentos tradicionales.\nUno de los instrumentos más representativos es el teponaztli, un instrumento prehispánico de percusión elaborado en madera que produce sonidos mediante golpes sobre sus lengüetas."
+          }
+         ]
+        },
+        {
+         "title": "",
+         "images": [
+          "/img/afd40235d0be.webp"
+         ],
+         "fields": [
+          {
+           "label": "",
+           "value": "Su presencia durante las ceremonias tiene un valor simbólico, pues forma parte de la identidad musical y ritual de esta tradición.\nLas danzas y los sonidos ceremoniales permiten que las nuevas generaciones conozcan y mantengan vivas las expresiones culturales heredadas de sus antepasados."
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "icono": "/img/iconos/festividades-y-tradiciones-rituales-nahuas.png"
+    },
+    {
+     "slug": "eventos-culturales",
+     "titulo": "Eventos Culturales",
+     "seccion": "EVENTOS CULTURALES Y ARTESANALES",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "duo",
+       "label": "04/ Eventos culturales y artesanales",
+       "cols": [
+        {
+         "title": "Festival del Café (Cafetzín)",
+         "images": [
+          "/img/365dad591de8.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "El café es uno de los productos más representativos de Xicotepec debido a las condiciones naturales de la Sierra Norte de Puebla, donde el clima y la vegetación favorecen su cultivo.\nEl Festival del Café, conocido como Cafetzín, es un encuentro que busca reconocer la importancia de esta actividad para la economía y la identidad del municipio."
+          }
+         ]
+        },
+        {
+         "title": "",
+         "images": [
+          "/img/ec56dec5d35b.webp"
+         ],
+         "fields": [
+          {
+           "label": "Actividades destacadas",
+           "value": "Exposición de productores cafetaleros.\nDegustaciones de café regional.\nExhibición y venta de productos derivados.\nActividades culturales y gastronómicas.\nPromoción de la tradición cafetalera."
+          },
+          {
+           "label": "Fecha",
+           "value": "del 02 al 05 de febrero"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "04/ Eventos culturales y artesanales",
+       "cols": [
+        {
+         "title": "Festival del Molote y el Maíz (Centeotl)",
+         "images": [
+          "/img/04451019b5e6.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "En Xicotepec se ha impulsado el Festival del Molote y el Maíz, conocido como Centeotl, un encuentro gastronómico y cultural que busca destacar el valor de este alimento y promover las tradiciones culinarias de la región.\nDurante el festival se da protagonismo a los molotes, preparaciones tradicionales elaboradas con masa y diferentes rellenos. También se reconoce la importancia del maíz como ingrediente esencial en la alimentación y como parte de la herencia cultural de los pueblos."
+          }
+         ]
+        },
+        {
+         "title": "",
+         "images": [
+          "/img/178407f2bffe.webp"
+         ],
+         "fields": [
+          {
+           "label": "Actividades destacadas",
+           "value": "Muestras gastronómicas.\nElaboración y degustación de molotes.\nPromoción de productos derivados del maíz.\nParticipación de productores y comerciantes.\nActividades culturales relacionadas con la gastronomía."
+          },
+          {
+           "label": "Fecha",
+           "value": "28 y 29 de septiembre"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "duo",
+       "label": "04/ Eventos culturales y artesanales",
+       "cols": [
+        {
+         "title": "Festival Xantolo: Fiesta de la Vida y la Muerte",
+         "images": [
+          "/img/85a37ab097ae.webp"
+         ],
+         "fields": [
+          {
+           "label": "Descripción",
+           "value": "El Xantolo es una tradición de origen indígena relacionada con la celebración de los fieles difuntos, especialmente arraigada en la región Huasteca.\nEn Xicotepec se ha incorporado a la programación de eventos culturales como una forma de promover las tradiciones relacionadas con el Día de Muertos y la memoria de los antepasados.\nEsta celebración busca destacar el significado de la vida y la muerte mediante expresiones artísticas, música, danzas, vestimentas tradicionales y elementos simbólicos."
+          }
+         ]
+        },
+        {
+         "title": "",
+         "images": [
+          "/img/c629ef05e01b.webp"
+         ],
+         "fields": [
+          {
+           "label": "Elementos tradicionales",
+           "value": "Danzas tradicionales.\nMúsica y vestimentas ceremoniales.\nFlores y ofrendas.\nExpresiones artísticas relacionadas con la muerte.\nActividades culturales y comunitarias."
+          },
+          {
+           "label": "Fecha",
+           "value": "del 31 de octubre al 02 de noviembre"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "icono": "/img/iconos/festividades-y-tradiciones-eventos-culturales.png"
+    }
+   ],
+   "hero": "/img/4ec62c24358b.webp"
+  },
+  {
+   "slug": "servicios-turisticos",
+   "titulo": "Servicios Turísticos",
+   "subcategorias": [
+    {
+     "slug": "hospedaje",
+     "titulo": "Hospedaje",
+     "seccion": "Hospedajes",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "card",
+       "image": "/img/17bb42a13408.webp",
+       "title": "Hotel Mi Ranchito",
+       "desc": "Hotel tranquilo con vista a las montañas junto a la autopista 130, cerca de la parroquia de San Juan Bautista y el Museo Casa de Carranza. Sus habitaciones ofrecen Wi-Fi gratis, TV, ventilador y servicio al cuarto (opciones con A/C, sofá y familiares). Cuenta con estacionamiento gratuito, restaurante, bar, piscina, terraza, jardín, área infantil, cancha de baloncesto y espacio para eventos.",
+       "access": [
+        "braille",
+        "senas",
+        "rampa",
+        "estacionamiento"
+       ],
+       "map": true,
+       "phone": true
+      },
+      {
+       "type": "card",
+       "image": "/img/4732bdd1a0fe.webp",
+       "title": "Hotel y Restaurante El Cafetalero",
+       "desc": "Hotel ubicado sobre el bulevar principal con fácil acceso a los alrededores. Ofrece aire acondicionado, Wi-Fi gratis, lavandería y restaurante. Destaca por su excelente relación calidad-precio, limpieza y buen servicio.",
+       "access": [
+        "braille",
+        "senas",
+        "rampa"
+       ],
+       "map": true,
+       "phone": true
+      },
+      {
+       "type": "card",
+       "image": "/img/e6d8ee9c1ab3.webp",
+       "title": "Hotel Tres Reinas",
+       "desc": "Acogedor hotel en el centro histórico que destaca por su excelente atención. Sus habitaciones son amplias, cómodas y muy limpias, y cuenta con un restaurante propio de gran reputación entre los visitantes.",
+       "access": [
+        "braille",
+        "senas"
+       ],
+       "map": true,
+       "phone": true
+      }
+     ],
+     "icono": "/img/iconos/servicios-turisticos-hospedaje.png"
+    },
+    {
+     "slug": "transporte",
+     "titulo": "Transporte y Movilidad",
+     "seccion": "Transporte y Movilidad",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "card",
+       "image": "/img/266d31175651.webp",
+       "title": "Central Villa De Xicotepec",
+       "desc": "Principal terminal donde convergen las líneas de autotransporte de la región. Ubicada a orilla de carretera para facilitar conexiones rápidas hacia destinos regionales y nacionales. Cuenta con sanitarios públicos y accesos adaptados para sillas de ruedas.",
+       "access": [
+        "senas",
+        "rampa",
+        "estacionamiento"
+       ],
+       "map": true,
+       "phone": true
+      },
+      {
+       "type": "card",
+       "image": "/img/041e985713ae.webp",
+       "title": "Terminal Estrella Blanca",
+       "desc": "Terminal con servicio las 24 horas que aloja líneas como Autobuses Futura. Ofrece traslados directos y de primera clase hacia la Central del Norte (CDMX), Tulancingo, Huauchinango y Poza Rica, y cuenta con rampas y accesos adaptados para personas con discapacidad motriz.",
+       "access": [
+        "braille",
+        "senas"
+       ],
+       "map": true,
+       "phone": true
+      },
+      {
+       "type": "card",
+       "image": "/img/5b0e9f3a2e68.webp",
+       "title": "Combis De La Sierra Norte",
+       "desc": "Terminal céntrica clave para abordar camionetas colectivas con conexión a 20 rutas dentro del municipio y la Sierra Norte. Es una opción económica e ideal para viajar de forma independiente hacia pueblos mágicos cercanos como Huauchinango.",
+       "access": [
+        "braille"
+       ],
+       "map": true,
+       "phone": true
+      },
+      {
+       "type": "card",
+       "image": "/img/fcc26782c301.webp",
+       "title": "Turibús Xicotepec",
+       "desc": "Recorrido panorámico que te lleva a conocer las historias y atractivos más emblemáticos del municipio, visitando la Parroquia de San Juan Bautista, los Murales del Panteón Municipal y la Monumental Virgen de Guadalupe. Tiene capacidad para 22 pasajeros y requiere registro previo en la Dirección de Turismo (planta baja de Presidencia).",
+       "access": [
+        "braille",
+        "senas"
+       ],
+       "map": true,
+       "phone": true
+      }
+     ],
+     "icono": "/img/iconos/servicios-turisticos-transporte.png"
+    },
+    {
+     "slug": "guias",
+     "titulo": "Guías Turísticos",
+     "seccion": "Guías Turísticos",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "card",
+       "image": "/img/89b8a66b1957.webp",
+       "title": "Módulos de Información en el Zócalo",
+       "desc": "Operados por el Ayuntamiento en la plaza principal, donde puedes solicitar guías locales certificados para recorridos a pie por el Centro Ceremonial La Xochipila y museos locales, con explicaciones sobre la historia prehispánica y cafetalera.",
+       "access": [
+        "braille",
+        "senas",
+        "rampa",
+        "estacionamiento"
+       ],
+       "map": true,
+       "phone": true
+      },
+      {
+       "type": "card",
+       "image": "/img/90229f13df89.webp",
+       "title": "Guías del Turibús Local",
+       "desc": "Servicio de recorridos continuos los fines de semana hacia miradores y alrededores del pueblo. Las unidades incluyen un guía a bordo encargado de narrar los datos culturales e históricos y acompañar al grupo en cada parada.",
+       "access": [],
+       "map": true,
+       "phone": true
+      },
+      {
+       "type": "card",
+       "image": "/img/38828f5b64fd.webp",
+       "title": "Guías de Naturaleza y Senderismo",
+       "desc": "Operadores particulares y guías comunitarios especializados en turismo de aventura para rutas demandantes, como el ascenso a la Cruz Celestial y caminatas rurales por comunidades cafetaleras y los Senderos de Xicotepec.",
+       "access": [],
+       "map": true,
+       "phone": true
+      }
+     ],
+     "icono": "/img/iconos/servicios-turisticos-guias.png"
+    },
+    {
+     "slug": "centros-de-informacion",
+     "titulo": "Centros de Información",
+     "seccion": "Centros de Información",
+     "intro": null,
+     "bloques": [
+      {
+       "type": "card",
+       "image": "/img/ba8d38b30db9.webp",
+       "title": "Módulo de Información Turística del Zócalo",
+       "desc": "Ubicado en la plaza principal frente al Palacio Municipal y las letras monumentales. Operado por el Ayuntamiento, ofrece horarios del Turibús, mapas impresos de los Senderos de Xicotepec y asignación de guías acreditados, con atención prioritaria de viernes a domingo.",
+       "access": [
+        "braille",
+        "senas",
+        "rampa",
+        "estacionamiento"
+       ],
+       "map": true,
+       "phone": true
+      },
+      {
+       "type": "card",
+       "image": "/img/40e4136f0f53.webp",
+       "title": "Oficinas del Ayuntamiento (Cultura y Turismo)",
+       "desc": "Ubicadas en el edificio histórico sobre la calle Allende, donde se gestionan los registros turísticos del municipio. Funcionan como punto de atención directa para solicitar informes sobre eventos locales y orientación general cuando el módulo del Zócalo está saturado.",
+       "access": [
+        "braille",
+        "senas",
+        "rampa"
+       ],
+       "map": true,
+       "phone": true
+      },
+      {
+       "type": "card",
+       "image": "/img/b9e322ff1dba.webp",
+       "title": "Adventy Travels (Agencia de Viajes Local)",
+       "desc": "Primera agencia física registrada ante la Secretaría de Turismo en Xicotepec. Funciona como centro informativo privado para cotizar tours completos, transporte hacia cascadas de la Sierra Norte y caminatas guiadas con itinerarios específicos.",
+       "access": [
+        "braille",
+        "senas",
+        "rampa"
+       ],
+       "map": true,
+       "phone": true
+      }
+     ],
+     "icono": "/img/iconos/servicios-turisticos-centros-de-informacion.png"
+    }
+   ],
+   "hero": "/img/1232b861f457.webp"
+  }
+ ],
+ "xicotepec": {
+  "hero": "/img/f71e9d028be8.webp",
+  "categoriaImgs": [
+   "/img/a5e8fc89c110.webp",
+   "/img/5bd17a328014.webp",
+   "/img/ad18eb14405b.webp",
+   "/img/d7e376f38457.webp",
+   "/img/4b5fcfe16454.webp"
+  ]
+ },
+ "puebla": {
+  "hero": "/img/4603dbdd1939.webp",
+  "pueblos": [
+   {
+    "nombre": "Atlixco",
+    "imagen": "/img/c8f1352f0b24.webp"
+   },
+   {
+    "nombre": "Chignahuapan",
+    "imagen": "/img/a514d1e4d744.webp"
+   },
+   {
+    "nombre": "Cholula",
+    "imagen": "/img/b9b84ef87c97.webp"
+   },
+   {
+    "nombre": "Cuetzalan",
+    "imagen": "/img/687ba94ec959.webp"
+   },
+   {
+    "nombre": "Huauchinango",
+    "imagen": "/img/d8f116ab8318.webp"
+   },
+   {
+    "nombre": "Huejotzingo",
+    "imagen": "/img/1ec8b16f2c9c.webp"
+   },
+   {
+    "nombre": "Pahuatlán",
+    "imagen": "/img/6d4c89fe972a.webp"
+   },
+   {
+    "nombre": "Teziutlán",
+    "imagen": "/img/220504199c7b.webp"
+   },
+   {
+    "nombre": "Tetela de Ocampo",
+    "imagen": "/img/04bd253a8a5b.webp"
+   },
+   {
+    "nombre": "Tlatlauquitepec",
+    "imagen": "/img/8663f7f66253.webp"
+   },
+   {
+    "nombre": "Xicotepec",
+    "imagen": "/img/6858953d3348.webp"
+   },
+   {
+    "nombre": "Zacatlán",
+    "imagen": "/img/1c4ad0f1350a.webp"
+   }
+  ]
+ },
+ "heroes": {
+  "home": "/img/91faa4d60264.webp",
+  "estados": "/img/4193214168b3.webp",
+  "acerca": "/img/eadff7535f84.webp"
+ },
+ "destinosImgs": [
+  "/img/f71e9d028be8.webp",
+  "/img/a563ee16acc0.webp",
+  "/img/6c353ab154a6.webp",
+  "/img/767ab58b6033.webp"
+ ],
+ "logos": {
+  "header": "/img/473fb2054950.webp",
+  "footer": "/img/2221f05322dd.webp",
+  "mark": "/img/99abd0bf9646.webp"
+ }
+}
