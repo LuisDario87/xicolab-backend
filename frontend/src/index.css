@@ -254,10 +254,14 @@ main { display: block; min-height: 60vh; outline: none; }
 }
 .est-imagen { position: relative; border-radius: 26px; overflow: hidden; aspect-ratio: 451 / 284; }
 .est-imagen img { width: 100%; height: 100%; object-fit: cover; }
-.medidor {
-  position: absolute; left: 40%; right: 0; bottom: 6px; height: 34px; background: #d9d5c8;
+/* Estrellas de calificación sobre la foto (esquina inferior derecha, como en el Figma) */
+.estrellas {
+  position: absolute; right: 3%; bottom: 3%; width: 56%;
+  display: flex; gap: 0;
 }
-.medidor span { display: block; height: 100%; background: var(--meter); }
+.estrellas svg { flex: 1; aspect-ratio: 1; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
+.estrellas .llena { fill: var(--meter); }
+.estrellas .vacia { fill: #d9d5c8; }
 .est-texto { display: flex; flex-direction: column; min-width: 0; }
 .est-texto h3 { color: var(--heading); font-size: 1.35rem; font-weight: 600; margin: 8px 0 10px; }
 .est-texto p { color: var(--heading); font-size: 1.1rem; }

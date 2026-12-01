@@ -216,6 +216,7 @@ CREATE TABLE atractivos (
     longitud            DECIMAL(11, 8),
     horarios            VARCHAR(255),
     telefono            VARCHAR(20),
+    calificacion        TINYINT UNSIGNED NULL,   -- estrellas (0 a 5)
     fecha_evento        VARCHAR(150),     -- festividades
     tipo_camino         TEXT,             -- naturaleza
     recomendaciones     TEXT,             -- naturaleza
@@ -225,6 +226,7 @@ CREATE TABLE atractivos (
     fecha_creacion      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE (id_destino, id_subcategoria, nombre),
+    CONSTRAINT chk_calificacion CHECK (calificacion BETWEEN 0 AND 5),
     FOREIGN KEY (id_destino)      REFERENCES destinos(id_destino)           ON DELETE RESTRICT,
     FOREIGN KEY (id_subcategoria) REFERENCES subcategorias(id_subcategoria) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
@@ -357,14 +359,19 @@ w(
 );
 
 // Atractivos (uno por INSERT para poder ligar sus imágenes y accesibilidad con LAST_INSERT_ID)
+// Calificación en estrellas (0 a 5) que muestra el diseño en algunas tarjetas
+const CALIFICACIONES = JSON.parse(fs.readFileSync(path.join(__dirname, "datos/calificaciones.json"), "utf8"));
 w(`-- ${atractivos.length} atractivos de Xicotepec`);
 for (const a of atractivos) {
+  const estrellas = (CALIFICACIONES[`${a.cat}/${a.sub}`] || {})[a.nombre];
   w(`-- [${a.cat} / ${a.sub}] ${a.nombre}`);
   w(
-    `INSERT INTO atractivos (id_destino, id_subcategoria, nombre, encabezado, descripcion, ubicacion, horarios, telefono, fecha_evento, tipo_camino, recomendaciones, actividades, orden) VALUES (` +
+    `INSERT INTO atractivos (id_destino, id_subcategoria, nombre, encabezado, descripcion, ubicacion, horarios, telefono, calificacion, fecha_evento, tipo_camino, recomendaciones, actividades, orden) VALUES (` +
       `(SELECT id_destino FROM destinos WHERE slug = 'xicotepec'), ` +
       `(SELECT s.id_subcategoria FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE c.slug = ${q(a.cat)} AND s.slug = ${q(a.sub)}), ` +
-      [a.nombre, a.encabezado, a.descripcion || a.nombre, a.ubicacion, a.horarios, a.telefono, a.fecha_evento, a.tipo_camino, a.recomendaciones, a.actividades].map(q).join(", ") +
+      [a.nombre, a.encabezado, a.descripcion || a.nombre, a.ubicacion, a.horarios, a.telefono].map(q).join(", ") +
+      `, ${estrellas ?? "NULL"}, ` +
+      [a.fecha_evento, a.tipo_camino, a.recomendaciones, a.actividades].map(q).join(", ") +
       `, ${a.orden});`
   );
   w("SET @id = LAST_INSERT_ID();");

@@ -11,6 +11,19 @@ const IconoTel = () => (
 
 const Foto = ({ img }) => <img src={img.url} alt={img.alt || ""} loading="lazy" />;
 
+// Calificación de 0 a 5 estrellas (amarillas = llenas, beige = vacías), como en el diseño
+function Estrellas({ valor }) {
+  return (
+    <div className="estrellas" role="img" aria-label={`Calificación: ${valor} de 5 estrellas`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <svg key={n} viewBox="0 0 24 24" className={n <= valor ? "llena" : "vacia"} aria-hidden="true">
+          <path d="M12 2.2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.1l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
 function Caja({ titulo, children, icono }) {
   if (!children) return null;
   return (
@@ -26,16 +39,11 @@ function Caja({ titulo, children, icono }) {
 
 // Plantilla "tarjeta": restaurantes, cafeterías, hospedaje, transporte...
 function Tarjeta({ a, accesibilidad, destino, onLlamar }) {
-  const nivel = a.accesibilidad.length / 4;
   return (
     <article className="establecimiento">
       <div className="est-imagen">
         {a.imagenes[0] && <Foto img={a.imagenes[0]} />}
-        {a.accesibilidad.length > 0 && (
-          <div className="medidor" role="img" aria-label={`Nivel de accesibilidad: ${a.accesibilidad.length} de 4`}>
-            <span style={{ width: `${Math.min(1, nivel) * 100}%` }} />
-          </div>
-        )}
+        {a.calificacion != null && <Estrellas valor={a.calificacion} />}
       </div>
       <div className="est-texto">
         <h3>{a.nombre}</h3>

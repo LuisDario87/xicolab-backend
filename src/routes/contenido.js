@@ -91,7 +91,7 @@ router.get(
       ),
       pool.query(
         `SELECT id_atractivo, id_subcategoria, nombre, encabezado, descripcion, ubicacion, latitud, longitud,
-                horarios, telefono, fecha_evento, tipo_camino, recomendaciones, actividades
+                horarios, telefono, calificacion, fecha_evento, tipo_camino, recomendaciones, actividades
            FROM atractivos WHERE id_destino = ? AND activo = TRUE ORDER BY id_subcategoria, orden`,
         [id]
       ),
