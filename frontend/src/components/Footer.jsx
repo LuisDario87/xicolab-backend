@@ -1,0 +1,34 @@
+import logo from "../assets/logo-footer.png";
+import RedesSociales from "./RedesSociales";
+
+function Footer() {
+  return (
+    <footer className="footer">
+      <div className="footer-content">
+        <img src={logo} alt="XplorA" className="footer-logo" />
+
+        <div className="footer-col">
+          <h2>Información</h2>
+          <a href="#aviso" onClick={(e) => e.preventDefault()}>Aviso de Privacidad</a>
+        </div>
+
+        <div className="footer-col centro">
+          <h2>Nosotros</h2>
+          <RedesSociales />
+        </div>
+
+        <div className="footer-col">
+          <h2>Promueve tu negocio</h2>
+          <p>
+            Si eres un prestador de servicios turísticos, descubre cómo atraer más clientes y destacar en nuestra
+            plataforma.
+          </p>
+        </div>
+      </div>
+
+      <div className="copyright">© 2026 XplorA | Todos los Derechos Reservados</div>
+    </footer>
+  );
+}
+
+export default Footer;

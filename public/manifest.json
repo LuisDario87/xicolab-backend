@@ -1,25 +1,18 @@
 {
-  "short_name": "XicoLab",
-  "name": "XicoLab - Turismo Inclusivo Xicotepec",
-  "description": "Plataforma Digital Inclusiva para la Promoción Turística de Xicotepec de Juárez",
+  "short_name": "XplorA",
+  "name": "XplorA - Turismo Inclusivo",
+  "description": "Plataforma Digital Inclusiva para la promoción turística de Xicotepec de Juárez y los Pueblos Mágicos de Puebla.",
+  "lang": "es-MX",
   "icons": [
-    {
-      "src": "/icons/icon-192.png",
-      "type": "image/png",
-      "sizes": "192x192",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon-512.png",
-      "type": "image/png",
-      "sizes": "512x512",
-      "purpose": "any maskable"
-    }
+    { "src": "/icons/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
   ],
   "start_url": "/",
-  "background_color": "#ffffff",
-  "theme_color": "#16a085",
+  "scope": "/",
+  "background_color": "#d9d5c8",
+  "theme_color": "#8b3a0e",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "categories": ["travel", "accessibility", "lifestyle"]
 }

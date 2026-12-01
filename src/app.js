@@ -13,7 +13,10 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, '../public'), {
   maxAge: '1d', 
   setHeaders: (res, pathHeader) => {
-    if (pathHeader.endsWith('manifest.json')) {
+    // index.html y sw.js siempre se revalidan para que la PWA reciba actualizaciones
+    if (pathHeader.endsWith('index.html') || pathHeader.endsWith('sw.js')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    } else if (pathHeader.endsWith('manifest.json')) {
       res.setHeader('Cache-Control', 'public, max-age=86400');
     }
   }
@@ -59,6 +62,11 @@ app.post('/api/v1/sync', (req, res) => {
     },
     detalles: procesados
   });
+});
+
+// Fallback de la PWA (React Router): cualquier ruta que no sea de la API devuelve index.html
+app.get(/^\/(?!api\/).*/, (req, res) => {
+  res.sendFile(path.join(__dirname, '../public/index.html'));
 });
 
 app.listen(PORT, () => {
