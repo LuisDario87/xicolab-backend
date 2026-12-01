@@ -6,7 +6,7 @@
  * - Nunca guarda rutas privadas de la API (inicio de sesión, administración).
  * Cambia VERSION cuando quieras forzar que los usuarios descarguen todo de nuevo.
  */
-const VERSION = "xplora-v4";
+const VERSION = "xplora-v5";
 const BASE = ["/", "/index.html", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 const API_PUBLICA = /^\/api\/v1\/(estados|destinos)(\/[\w-]+)?$/;
 const RE_IMAGEN = /\/(?:img|images|assets)\/[\w\-/.]+\.(?:webp|png|jpe?g|svg)/g;
@@ -75,17 +75,44 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Red primero; si falla, lo guardado
+// Un error 5xx (servidor apagado detrás del túnel: 502, MySQL caído: 503...) se trata
+// igual que no tener conexión: se usa la copia guardada si existe.
+const errorDelServidor = (res) => res.status >= 500;
+
+// Red primero; si no hay red o el servidor falla, lo guardado
 function redPrimero(request, claveCache) {
+  const clave = claveCache || request;
   return fetch(request)
-    .then((res) => {
+    .then(async (res) => {
       if (res.ok) {
         const copia = res.clone();
-        caches.open(VERSION).then((c) => c.put(claveCache || request, copia));
+        caches.open(VERSION).then((c) => c.put(clave, copia));
+        return res;
       }
-      return res;
+      if (errorDelServidor(res)) return (await caches.match(clave)) || res;
+      return res; // 404 y similares: respuesta real del servidor
     })
-    .catch(async () => (await caches.match(claveCache || request)) || Response.error());
+    .catch(async () => (await caches.match(clave)) || Response.error());
+}
+
+// Páginas: red primero, pero solo se guarda si de verdad es la app
+// (no la página de aviso del túnel ni una página de error)
+async function navegar(request) {
+  const guardada = () => caches.match("/index.html");
+  try {
+    const res = await fetch(request);
+    if (errorDelServidor(res)) return (await guardada()) || res;
+    if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
+      const html = await res.clone().text();
+      if (html.includes('id="root"')) {
+        const copia = new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+        caches.open(VERSION).then((c) => c.put("/index.html", copia));
+      }
+    }
+    return res;
+  } catch {
+    return (await guardada()) || Response.error();
+  }
 }
 
 self.addEventListener("fetch", (event) => {
@@ -100,17 +127,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((res) => {
-          if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
-            const copia = res.clone();
-            caches.open(VERSION).then((c) => c.put("/index.html", copia));
-          }
-          return res;
-        })
-        .catch(() => caches.match("/index.html"))
-    );
+    event.respondWith(navegar(request));
     return;
   }
 
