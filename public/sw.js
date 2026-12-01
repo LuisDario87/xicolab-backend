@@ -1,23 +1,53 @@
 /* Service worker de XplorA
- * - Al instalarse descarga la app completa (HTML, JS, CSS e imágenes) para funcionar sin conexión.
- * - Páginas (navegación): red primero; sin conexión se usa la copia guardada.
- * - Archivos estáticos: caché primero; lo nuevo se guarda la primera vez que se pide.
- * Cambia VERSION cada vez que quieras forzar que los usuarios descarguen todo de nuevo.
+ * - Al instalarse descarga la app (HTML, JS, CSS), los datos de la API y todas sus imágenes,
+ *   para que funcione sin conexión desde la primera visita.
+ * - Páginas y API de contenido: red primero (datos frescos); sin conexión, la copia guardada.
+ * - Archivos estáticos (imágenes, JS, CSS): caché primero.
+ * - Nunca guarda rutas privadas de la API (inicio de sesión, administración).
+ * Cambia VERSION cuando quieras forzar que los usuarios descarguen todo de nuevo.
  */
-const VERSION = "xplora-v2";
+const VERSION = "xplora-v6";
 const BASE = ["/", "/index.html", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
+const API_PUBLICA = /^\/api\/v1\/(estados|destinos)(\/[\w-]+)?$/;
+const RE_IMAGEN = /\/(?:img|images|assets)\/[\w\-/.]+\.(?:webp|png|jpe?g|svg)/g;
 
-// Lee index.html y el bundle JS para descubrir todos los archivos que usa la app
 async function descubrirArchivos() {
+  const archivos = new Set();
+  const imagenes = new Set();
+  const buscarImagenes = (texto) => {
+    for (const m of texto.matchAll(RE_IMAGEN)) imagenes.add(m[0]);
+  };
+
+  // 1. La app: index.html -> bundles JS/CSS -> imágenes de la interfaz
   const html = await (await fetch("/index.html", { cache: "no-store" })).text();
   const assets = [...html.matchAll(/\/assets\/[^"'\s)]+/g)].map((m) => m[0]);
-  const imagenes = new Set();
-  for (const js of assets.filter((a) => a.endsWith(".js"))) {
-    const codigo = await (await fetch(js)).text();
-    for (const m of codigo.matchAll(/\/(?:img|images)\/[\w\-/.]+\.(?:webp|png|jpe?g|svg)/g)) imagenes.add(m[0]);
-    for (const m of codigo.matchAll(/\/assets\/[\w\-.]+\.(?:png|svg|webp|jpe?g)/g)) imagenes.add(m[0]);
+  assets.forEach((a) => archivos.add(a));
+  for (const js of assets.filter((a) => a.endsWith(".js"))) buscarImagenes(await (await fetch(js)).text());
+
+  // 2. Los datos: estados, destinos y la página de cada estado/destino con portal
+  const api = ["/api/v1/estados", "/api/v1/destinos"];
+  const conPortal = async (lista, ruta) => {
+    try {
+      const filas = await (await fetch(lista, { cache: "no-store" })).json();
+      filas.filter((f) => f.tiene_portal).forEach((f) => api.push(`${ruta}/${f.slug}`));
+    } catch {
+      /* sin API: se guardará cuando el usuario navegue */
+    }
+  };
+  await conPortal("/api/v1/estados", "/api/v1/estados");
+  await conPortal("/api/v1/destinos", "/api/v1/destinos");
+  for (const url of api) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (res.ok) {
+        buscarImagenes(await res.clone().text());
+        archivos.add({ url, res });
+      }
+    } catch {
+      /* se ignora y se intenta al navegar */
+    }
   }
-  return { assets, imagenes: [...imagenes] };
+  return { archivos: [...archivos], imagenes: [...imagenes] };
 }
 
 self.addEventListener("install", (event) => {
@@ -25,9 +55,12 @@ self.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(VERSION);
       await cache.addAll(BASE);
-      const { assets, imagenes } = await descubrirArchivos();
-      await cache.addAll(assets);
-      // Imágenes: una por una para que una falla no cancele todo
+      const { archivos, imagenes } = await descubrirArchivos();
+      for (const a of archivos) {
+        if (typeof a === "string") await cache.add(a);
+        else await cache.put(a.url, a.res);
+      }
+      // Imágenes una por una para que una falla no cancele todo
       await Promise.all(imagenes.map((url) => cache.add(url).catch(() => {})));
       await self.skipWaiting();
     })()
@@ -42,24 +75,95 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Un error 5xx (servidor apagado detrás del túnel: 502, MySQL caído: 503...) se trata
+// igual que no tener conexión: se usa la copia guardada si existe.
+const errorDelServidor = (res) => res.status >= 500;
+
+// Si la red tarda más que esto y ya hay una copia guardada, se muestra la copia.
+// La petición sigue en segundo plano y, si llega bien, actualiza la copia para la próxima vez.
+const LIMITE_MS = 3000;
+// Si el servidor acaba de fallar o tardar, durante este tiempo se usa directo lo guardado
+// (así no se espera de nuevo en cada petición de la misma pantalla)
+const RECORDAR_FALLA_MS = 30000;
+let ultimaFalla = 0;
+const marcarFalla = () => (ultimaFalla = Date.now());
+const servidorConProblemas = () => Date.now() - ultimaFalla < RECORDAR_FALLA_MS;
+
+async function conLimite(event, red, clave) {
+  const copia = await caches.match(clave);
+  if (!copia) return red; // nada guardado: hay que esperar a la red
+  event.waitUntil(red.catch(() => {}));
+  if (servidorConProblemas()) return copia;
+  const espera = new Promise((resolver) =>
+    setTimeout(() => {
+      marcarFalla();
+      resolver(copia);
+    }, LIMITE_MS)
+  );
+  return Promise.race([red, espera]);
+}
+
+// Red primero; si no hay red o el servidor falla, lo guardado
+function redPrimero(request, claveCache) {
+  const clave = claveCache || request;
+  return fetch(request)
+    .then(async (res) => {
+      if (res.ok) {
+        ultimaFalla = 0; // el servidor volvió
+        const copia = res.clone();
+        caches.open(VERSION).then((c) => c.put(clave, copia));
+        return res;
+      }
+      if (errorDelServidor(res)) {
+        marcarFalla();
+        return (await caches.match(clave)) || res;
+      }
+      return res; // 404 y similares: respuesta real del servidor
+    })
+    .catch(async () => {
+      marcarFalla();
+      return (await caches.match(clave)) || Response.error();
+    });
+}
+
+// Páginas: red primero, pero solo se guarda si de verdad es la app
+// (no la página de aviso del túnel ni una página de error)
+async function navegar(request) {
+  const guardada = () => caches.match("/index.html");
+  try {
+    const res = await fetch(request);
+    if (errorDelServidor(res)) {
+      marcarFalla();
+      return (await guardada()) || res;
+    }
+    if (res.ok) ultimaFalla = 0;
+    if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
+      const html = await res.clone().text();
+      if (html.includes('id="root"')) {
+        const copia = new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+        caches.open(VERSION).then((c) => c.put("/index.html", copia));
+      }
+    }
+    return res;
+  } catch {
+    marcarFalla();
+    return (await guardada()) || Response.error();
+  }
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  // API: solo la de contenido público; lo demás (login, admin) pasa directo a la red
+  if (url.pathname.startsWith("/api/")) {
+    if (API_PUBLICA.test(url.pathname)) event.respondWith(conLimite(event, redPrimero(request, url.pathname), url.pathname));
+    return;
+  }
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((res) => {
-          if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
-            const copia = res.clone();
-            caches.open(VERSION).then((c) => c.put("/index.html", copia));
-          }
-          return res;
-        })
-        .catch(() => caches.match("/index.html"))
-    );
+    event.respondWith(conLimite(event, navegar(request), "/index.html"));
     return;
   }
 

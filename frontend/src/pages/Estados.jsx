@@ -1,8 +1,11 @@
 import Hero from "../components/Hero";
 import Tarjeta from "../components/Tarjeta";
-import { estados, heroes } from "../data/sitio";
+import { Cargando, ErrorCarga } from "../components/Estado";
+import { useApi } from "../api";
+import { API, heroes, rutaEstado } from "../data/sitio";
 
 function Estados() {
+  const { datos, error, cargando } = useApi(API.estados);
   return (
     <>
       <Hero imagen={heroes.estados} titulo="Estados de México" centrado />
@@ -11,11 +14,13 @@ function Estados() {
           <h2 id="t-estados">Estados</h2>
           <p>Recorre México a través de sus 32 entidades federativas y descubre sus paisajes, tradiciones, sabores y destinos.</p>
         </div>
-        <div className="grid-4 con-lineas">
-          {estados.map((e) => (
-            <Tarjeta key={e.nombre} nombre={e.nombre} imagen={e.imagen} ruta={e.ruta} />
-          ))}
-        </div>
+        {cargando ? <Cargando /> : error ? <ErrorCarga error={error} /> : (
+          <div className="grid-4 con-lineas">
+            {datos.map((e) => (
+              <Tarjeta key={e.slug} nombre={e.nombre} imagen={e.imagen} ruta={rutaEstado(e)} />
+            ))}
+          </div>
+        )}
       </section>
     </>
   );

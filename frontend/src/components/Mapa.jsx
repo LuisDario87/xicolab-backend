@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 
+// Qué tanto se ve alrededor del punto central (en grados)
+const ALCANCE = {
+  estado: { lat: 1.55, lon: 1.3 },
+  destino: { lat: 0.045, lon: 0.06 },
+};
+
 // Mapa embebido de OpenStreetMap. Sin conexión muestra un aviso en su lugar.
-function Mapa({ titulo, bbox, marcador }) {
+function Mapa({ titulo, latitud, longitud, nivel = "destino" }) {
   const [enLinea, setEnLinea] = useState(navigator.onLine);
 
   useEffect(() => {
@@ -15,7 +21,11 @@ function Mapa({ titulo, bbox, marcador }) {
     };
   }, []);
 
-  const src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox.join("%2C")}&layer=mapnik&marker=${marcador.join("%2C")}`;
+  if (latitud == null || longitud == null) return null;
+
+  const a = ALCANCE[nivel];
+  const bbox = [longitud - a.lon, latitud - a.lat, longitud + a.lon, latitud + a.lat].map((n) => n.toFixed(4));
+  const src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox.join("%2C")}&layer=mapnik&marker=${latitud}%2C${longitud}`;
 
   return (
     <div className="mapa">

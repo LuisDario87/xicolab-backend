@@ -1,36 +1,60 @@
 import { NavLink, Navigate, useParams } from "react-router-dom";
-import Bloques from "../components/Bloques";
-import { categorias } from "../data/sitio";
+import Atractivos from "../components/Atractivos";
+import { Cargando, ErrorCarga } from "../components/Estado";
+import { useApi } from "../api";
+import { API, categoriasConContenido } from "../data/sitio";
 
+// Página de una categoría de un destino, con pestañas por subcategoría
+// (ej. /destinos/xicotepec/gastronomia/restaurantes)
 function Categoria() {
-  const { categoria, sub } = useParams();
-  const cat = categorias.find((c) => c.slug === categoria);
-  if (!cat) return <Navigate to="/destinos/xicotepec" replace />;
+  const { destino: destinoSlug, categoria, sub } = useParams();
+  const { datos, error, cargando } = useApi(API.destino(destinoSlug));
+  if (cargando) return <Cargando />;
+  if (error) return <ErrorCarga error={error} />;
+
+  const { destino, accesibilidad } = datos;
+  const base = `/destinos/${destino.slug}`;
+  const cat = categoriasConContenido(datos.categorias).find((c) => c.slug === categoria);
+  if (!cat) return <Navigate to={base} replace />;
 
   const actual = cat.subcategorias.find((s) => s.slug === sub);
-  if (!actual) return <Navigate to={`/destinos/xicotepec/${cat.slug}/${cat.subcategorias[0].slug}`} replace />;
+  if (!actual) return <Navigate to={`${base}/${cat.slug}/${cat.subcategorias[0].slug}`} replace />;
 
   return (
     <>
-      <section className="hero hero-categoria" style={{ "--hero-img": `url(${cat.hero})` }}>
+      <section className="hero hero-categoria" style={{ "--hero-img": `url(${cat.imagen_portada})` }}>
         <div className="hero-content">
-          <h1>{cat.titulo}</h1>
-          <p className="hero-subtitulo">Xicotepec</p>
+          <h1>{cat.nombre}</h1>
+          <p className="hero-subtitulo">{destino.nombre_corto}</p>
         </div>
-        <nav className="subnav" aria-label={`Secciones de ${cat.titulo}`}>
+        <nav className="subnav" aria-label={`Secciones de ${cat.nombre}`}>
           {cat.subcategorias.map((s) => (
-            <NavLink key={s.slug} to={`/destinos/xicotepec/${cat.slug}/${s.slug}`} title={s.titulo}>
+            <NavLink key={s.slug} to={`${base}/${cat.slug}/${s.slug}`} title={s.nombre}>
               {s.icono && <span className="subnav-icono" style={{ "--icono": `url(${s.icono})` }} aria-hidden="true" />}
-              <span>{s.titulo}</span>
+              <span>{s.nombre}</span>
             </NavLink>
           ))}
         </nav>
       </section>
 
       <div className="contenedor categoria">
-        <h2 className="titulo-seccion">{actual.seccion}</h2>
-        {actual.intro && <p className="parrafo pre">{actual.intro}</p>}
-        <Bloques key={actual.slug} bloques={actual.bloques} />
+        <h2 className="titulo-seccion">{actual.titulo_seccion}</h2>
+        {actual.introduccion && <p className="parrafo pre">{actual.introduccion}</p>}
+        {actual.galeria.length > 0 && (
+          <div className="galeria">
+            {actual.galeria.map((src) => (
+              <img key={src} src={src} alt="" loading="lazy" />
+            ))}
+          </div>
+        )}
+        <Atractivos
+          key={actual.slug}
+          plantilla={cat.plantilla}
+          atractivos={actual.atractivos}
+          etiqueta={actual.nombre}
+          accesibilidad={accesibilidad}
+          destino={destino.nombre}
+        />
       </div>
     </>
   );

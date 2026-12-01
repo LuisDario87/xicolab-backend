@@ -1,0 +1,37 @@
+{
+  "gastronomia/restaurantes": {
+    "La Terraza": 4,
+    "Colibrí “La Casa de Piedra”": 4,
+    "Parrilladas “Don Mundo”": 5
+  },
+  "gastronomia/cafeterias": {
+    "La Tostadora": 4,
+    "Caffeteo": 4,
+    "Lukka Bubble Waffles & Breakfast": 5
+  },
+  "gastronomia/vinos-y-licores": {
+    "La Molienda": 5,
+    "Bar “El Gallo”": 4
+  },
+  "servicios-turisticos/hospedaje": {
+    "Hotel y Restaurante El Cafetalero": 4,
+    "Hotel Tres Reinas": 4,
+    "Hotel Mi Ranchito": 5
+  },
+  "servicios-turisticos/transporte": {
+    "Terminal Estrella Blanca": 4,
+    "Combis De La Sierra Norte": 4,
+    "Turibús Xicotepec": 5,
+    "Central Villa De Xicotepec": 5
+  },
+  "servicios-turisticos/guias": {
+    "Guías del Turibús Local": 4,
+    "Guías de Naturaleza y Senderismo": 4,
+    "Módulos de Información en el Zócalo": 5
+  },
+  "servicios-turisticos/centros-de-informacion": {
+    "Oficinas del Ayuntamiento (Cultura y Turismo)": 4,
+    "Adventy Travels (Agencia de Viajes Local)": 4,
+    "Módulo de Información Turística del Zócalo": 5
+  }
+}
