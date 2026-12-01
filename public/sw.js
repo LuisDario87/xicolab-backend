@@ -6,7 +6,7 @@
  * - Nunca guarda rutas privadas de la API (inicio de sesión, administración).
  * Cambia VERSION cuando quieras forzar que los usuarios descarguen todo de nuevo.
  */
-const VERSION = "xplora-v5";
+const VERSION = "xplora-v6";
 const BASE = ["/", "/index.html", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 const API_PUBLICA = /^\/api\/v1\/(estados|destinos)(\/[\w-]+)?$/;
 const RE_IMAGEN = /\/(?:img|images|assets)\/[\w\-/.]+\.(?:webp|png|jpe?g|svg)/g;
@@ -79,20 +79,51 @@ self.addEventListener("activate", (event) => {
 // igual que no tener conexión: se usa la copia guardada si existe.
 const errorDelServidor = (res) => res.status >= 500;
 
+// Si la red tarda más que esto y ya hay una copia guardada, se muestra la copia.
+// La petición sigue en segundo plano y, si llega bien, actualiza la copia para la próxima vez.
+const LIMITE_MS = 3000;
+// Si el servidor acaba de fallar o tardar, durante este tiempo se usa directo lo guardado
+// (así no se espera de nuevo en cada petición de la misma pantalla)
+const RECORDAR_FALLA_MS = 30000;
+let ultimaFalla = 0;
+const marcarFalla = () => (ultimaFalla = Date.now());
+const servidorConProblemas = () => Date.now() - ultimaFalla < RECORDAR_FALLA_MS;
+
+async function conLimite(event, red, clave) {
+  const copia = await caches.match(clave);
+  if (!copia) return red; // nada guardado: hay que esperar a la red
+  event.waitUntil(red.catch(() => {}));
+  if (servidorConProblemas()) return copia;
+  const espera = new Promise((resolver) =>
+    setTimeout(() => {
+      marcarFalla();
+      resolver(copia);
+    }, LIMITE_MS)
+  );
+  return Promise.race([red, espera]);
+}
+
 // Red primero; si no hay red o el servidor falla, lo guardado
 function redPrimero(request, claveCache) {
   const clave = claveCache || request;
   return fetch(request)
     .then(async (res) => {
       if (res.ok) {
+        ultimaFalla = 0; // el servidor volvió
         const copia = res.clone();
         caches.open(VERSION).then((c) => c.put(clave, copia));
         return res;
       }
-      if (errorDelServidor(res)) return (await caches.match(clave)) || res;
+      if (errorDelServidor(res)) {
+        marcarFalla();
+        return (await caches.match(clave)) || res;
+      }
       return res; // 404 y similares: respuesta real del servidor
     })
-    .catch(async () => (await caches.match(clave)) || Response.error());
+    .catch(async () => {
+      marcarFalla();
+      return (await caches.match(clave)) || Response.error();
+    });
 }
 
 // Páginas: red primero, pero solo se guarda si de verdad es la app
@@ -101,7 +132,11 @@ async function navegar(request) {
   const guardada = () => caches.match("/index.html");
   try {
     const res = await fetch(request);
-    if (errorDelServidor(res)) return (await guardada()) || res;
+    if (errorDelServidor(res)) {
+      marcarFalla();
+      return (await guardada()) || res;
+    }
+    if (res.ok) ultimaFalla = 0;
     if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
       const html = await res.clone().text();
       if (html.includes('id="root"')) {
@@ -111,6 +146,7 @@ async function navegar(request) {
     }
     return res;
   } catch {
+    marcarFalla();
     return (await guardada()) || Response.error();
   }
 }
@@ -122,12 +158,12 @@ self.addEventListener("fetch", (event) => {
 
   // API: solo la de contenido público; lo demás (login, admin) pasa directo a la red
   if (url.pathname.startsWith("/api/")) {
-    if (API_PUBLICA.test(url.pathname)) event.respondWith(redPrimero(request, url.pathname));
+    if (API_PUBLICA.test(url.pathname)) event.respondWith(conLimite(event, redPrimero(request, url.pathname), url.pathname));
     return;
   }
 
   if (request.mode === "navigate") {
-    event.respondWith(navegar(request));
+    event.respondWith(conLimite(event, navegar(request), "/index.html"));
     return;
   }
 
