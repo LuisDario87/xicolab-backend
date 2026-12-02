@@ -40,12 +40,14 @@ export function olvidar(url) {
 // Llamadas que mandan datos (login, formularios). Lanza un Error con el mensaje del servidor.
 export async function enviar(url, datos, metodo = "POST") {
   let res;
+  // FormData (formularios con archivos) se manda tal cual; lo demás como JSON
+  const esFormulario = datos instanceof FormData;
   try {
     res = await fetch(url, {
       method: metodo,
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: esFormulario ? { Accept: "application/json" } : { "Content-Type": "application/json", Accept: "application/json" },
       credentials: "same-origin",
-      body: datos === undefined ? undefined : JSON.stringify(datos),
+      body: datos === undefined ? undefined : esFormulario ? datos : JSON.stringify(datos),
     });
   } catch {
     throw new Error("No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.");

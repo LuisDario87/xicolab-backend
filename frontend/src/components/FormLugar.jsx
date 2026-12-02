@@ -1,11 +1,35 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+const MAX_MB = 8;
 
 /**
- * Formulario de un lugar. Lo usan el desarrollador (cualquier sección, con calificación)
+ * Formulario de un lugar. Lo usan el desarrollador (cualquier sección, con calificación y foto)
  * y el prestador (solo negocios: secciones de plantilla "tarjeta").
  * Muestra los campos que corresponden a la plantilla de la categoría elegida.
+ * onEnviar(datos, foto) recibe foto = { archivo, nombre } o null.
  */
-function FormLugar({ catalogo, soloNegocios = false, conCalificacion = false, textoBoton, onEnviar }) {
+function FormLugar({ catalogo, soloNegocios = false, conCalificacion = false, conFoto = false, textoBoton, onEnviar }) {
+  const [foto, setFoto] = useState(null); // { archivo, vista }
+
+  // Libera la vista previa al cambiar de foto o salir
+  useEffect(() => () => foto && URL.revokeObjectURL(foto.vista), [foto]);
+
+  const elegirFoto = (e) => {
+    const archivo = e.target.files?.[0];
+    setError("");
+    if (!archivo) return setFoto(null);
+    if (!archivo.type.startsWith("image/") || archivo.type === "image/svg+xml") {
+      e.target.value = "";
+      setError("Elige un archivo de imagen (JPG, PNG, WebP o GIF).");
+      return setFoto(null);
+    }
+    if (archivo.size > MAX_MB * 1024 * 1024) {
+      e.target.value = "";
+      setError(`La imagen pesa más de ${MAX_MB} MB. Usa una más ligera.`);
+      return setFoto(null);
+    }
+    setFoto({ archivo, vista: URL.createObjectURL(archivo) });
+  };
   const categorias = catalogo.categorias.filter((c) => !soloNegocios || c.plantilla === "tarjeta");
   const [idDestino, setIdDestino] = useState(catalogo.destinos.find((d) => d.slug === "xicotepec")?.id_destino ?? "");
   const [idCategoria, setIdCategoria] = useState(categorias[0]?.id_categoria ?? "");
@@ -28,17 +52,19 @@ function FormLugar({ catalogo, soloNegocios = false, conCalificacion = false, te
     e.preventDefault();
     const form = e.currentTarget;
     const f = new FormData(form);
-    const datos = Object.fromEntries([...f.entries()].filter(([k]) => k !== "accesibilidad"));
+    const datos = Object.fromEntries([...f.entries()].filter(([k]) => !["accesibilidad", "imagen", "nombre_imagen"].includes(k)));
     datos.accesibilidad = f.getAll("accesibilidad");
     datos.id_destino = Number(idDestino);
     datos.id_subcategoria = Number(idSub);
+    const datosFoto = foto ? { archivo: foto.archivo, nombre: String(f.get("nombre_imagen") || "").trim() } : null;
     setError("");
     setOk("");
     setEnviando(true);
     try {
-      const mensaje = await onEnviar(datos);
+      const mensaje = await onEnviar(datos, datosFoto);
       setOk(mensaje);
       form.reset();
+      setFoto(null);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -95,6 +121,44 @@ function FormLugar({ catalogo, soloNegocios = false, conCalificacion = false, te
         Ubicación
         <input name="ubicacion" maxLength={255} placeholder="Calle, número, colonia" />
       </label>
+
+      {conFoto && (
+        <fieldset className="grupo-foto">
+          <legend>Foto</legend>
+          <div className="foto-campos">
+            <label className="foto-elegir">
+              <span className="boton-secundario">{foto ? "Cambiar imagen" : "Elegir imagen"}</span>
+              <input
+                key={foto ? "con-foto" : "sin-foto"}
+                type="file"
+                name="imagen"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={elegirFoto}
+                className="sr-only"
+              />
+              <small>JPG, PNG, WebP o GIF · máximo {MAX_MB} MB. Se optimiza automáticamente.</small>
+            </label>
+            {foto && (
+              <>
+                <img src={foto.vista} alt="Vista previa de la foto elegida" className="foto-vista" />
+                <label>
+                  Nombre de la imagen
+                  <input
+                    name="nombre_imagen"
+                    maxLength={255}
+                    required
+                    placeholder="Ej. Fachada del restaurante con terraza"
+                  />
+                  <small>Describe lo que se ve: lo leen los lectores de pantalla.</small>
+                </label>
+                <button type="button" className="enlace" onClick={() => setFoto(null)}>
+                  Quitar imagen
+                </button>
+              </>
+            )}
+          </div>
+        </fieldset>
+      )}
 
       {plantilla === "tarjeta" && (
         <div className="fila-campos">

@@ -1,7 +1,7 @@
 /**
  * Rutas con sesión: catálogo para formularios, panel de desarrollador y panel de prestador.
  *   GET  /api/v1/catalogo                         -> destinos, categorías/subcategorías y tipos de accesibilidad
- *   POST /api/v1/desarrollador/atractivos         -> agrega un lugar (se publica de inmediato)
+ *   POST /api/v1/desarrollador/atractivos         -> agrega un lugar con foto opcional (multipart; se publica de inmediato)
  *   GET  /api/v1/desarrollador/propuestas         -> propuestas de prestadores
  *   POST /api/v1/desarrollador/propuestas/:id/aprobar   -> crea el lugar a partir de la propuesta
  *   POST /api/v1/desarrollador/propuestas/:id/rechazar  { comentario? }
@@ -12,6 +12,7 @@ const express = require('express');
 const pool = require('../db');
 const { requiere } = require('../auth');
 const v = require('../validar');
+const { recibirImagen, prepararImagen, guardarImagen, borrarImagen } = require('../imagenes');
 
 const router = express.Router();
 const conErrores = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -131,13 +132,42 @@ const duplicado = (err) => {
 };
 
 // ---------- desarrollador ----------
+// Recibe un formulario multipart: los campos del lugar + (opcional) "imagen" y "nombre_imagen"
 router.post(
   '/desarrollador/atractivos',
   requiere('desarrollador'),
+  recibirImagen,
   conErrores(async (req, res) => {
-    const datos = await validarLugar(req.body);
-    const id = await enTransaccion((con) => crearAtractivo(con, datos, req.usuario.id_usuario)).catch(duplicado);
-    res.status(201).json({ id_atractivo: id });
+    const body = { ...req.body };
+    // En multipart, una sola casilla llega como texto y varias como lista
+    body.accesibilidad = [].concat(body.accesibilidad || []);
+    const datos = await validarLugar(body);
+
+    let img = null;
+    if (req.file) {
+      const nombreImagen = v.texto(body.nombre_imagen, { max: 255 }) || datos.nombre;
+      img = await prepararImagen(req.file, nombreImagen);
+      img.alt = nombreImagen;
+    }
+
+    try {
+      const id = await enTransaccion(async (con) => {
+        const idAtractivo = await crearAtractivo(con, datos, req.usuario.id_usuario);
+        if (img) {
+          await guardarImagen(img); // el archivo se escribe antes de confirmar; si algo falla se borra
+          await con.query('INSERT INTO imagenes_atractivo (id_atractivo, url, texto_alternativo, orden) VALUES (?, ?, ?, 1)', [
+            idAtractivo,
+            img.url,
+            img.alt,
+          ]);
+        }
+        return idAtractivo;
+      });
+      res.status(201).json({ id_atractivo: id, imagen: img?.url || null });
+    } catch (err) {
+      await borrarImagen(img);
+      duplicado(err);
+    }
   })
 );
 

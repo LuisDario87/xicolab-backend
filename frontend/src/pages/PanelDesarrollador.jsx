@@ -29,11 +29,21 @@ function PanelDesarrollador() {
 
   const pendientes = propuestas.filter((p) => p.estado === "pendiente").length;
 
-  const agregar = async (datos) => {
-    await enviar("/api/v1/desarrollador/atractivos", datos);
+  const agregar = async (datos, foto) => {
+    // Se manda como formulario (multipart) para poder incluir la imagen
+    const fd = new FormData();
+    for (const [k, valor] of Object.entries(datos)) {
+      if (Array.isArray(valor)) valor.forEach((x) => fd.append(k, x));
+      else if (valor !== undefined && valor !== null) fd.append(k, valor);
+    }
+    if (foto) {
+      fd.append("imagen", foto.archivo);
+      fd.append("nombre_imagen", foto.nombre);
+    }
+    await enviar("/api/v1/desarrollador/atractivos", fd);
     const d = catalogo.destinos.find((x) => x.id_destino === datos.id_destino);
     if (d) olvidar(API.destino(d.slug)); // para que la página pública lo muestre al volver
-    return `Listo: "${datos.nombre}" se guardó en la base de datos${d?.tiene_portal ? " y ya aparece en la app" : ""}.`;
+    return `Listo: "${datos.nombre}" se guardó en la base de datos${foto ? " con su imagen" : ""}${d?.tiene_portal ? " y ya aparece en la app" : ""}.`;
   };
 
   const revisar = async (p, accion) => {
@@ -67,7 +77,7 @@ function PanelDesarrollador() {
 
       {pestana === "agregar" ? (
         <section className="panel-tarjeta">
-          <FormLugar catalogo={catalogo} conCalificacion textoBoton="Guardar lugar" onEnviar={agregar} />
+          <FormLugar catalogo={catalogo} conCalificacion conFoto textoBoton="Guardar lugar" onEnviar={agregar} />
         </section>
       ) : propuestas.length === 0 ? (
         <p className="parrafo">Todavía no hay propuestas de prestadores.</p>

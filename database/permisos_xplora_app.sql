@@ -19,6 +19,7 @@ GRANT INSERT, UPDATE ON xicolab_db.usuarios   TO 'xplora_app'@'localhost';
 GRANT INSERT, UPDATE ON xicolab_db.propuestas TO 'xplora_app'@'localhost';
 GRANT INSERT ON xicolab_db.atractivos              TO 'xplora_app'@'localhost';
 GRANT INSERT ON xicolab_db.atractivo_accesibilidad TO 'xplora_app'@'localhost';
+GRANT INSERT ON xicolab_db.imagenes_atractivo      TO 'xplora_app'@'localhost';  -- fotos subidas desde el panel
 
 FLUSH PRIVILEGES;
 

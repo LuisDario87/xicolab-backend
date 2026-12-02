@@ -467,6 +467,15 @@ a.user-button { text-decoration: none; display: inline-block; }
 .grupo-casillas legend { font-weight: 700; color: var(--heading); padding: 0 6px; }
 .grupo-casillas .casilla { align-items: center; }
 .grupo-casillas img { width: 32px; height: 32px; background: #fff; border-radius: 8px; padding: 2px; }
+.grupo-foto { border: 2px dashed color-mix(in srgb, var(--primary) 40%, transparent); border-radius: 14px; padding: 12px 14px; }
+.grupo-foto legend { font-weight: 700; color: var(--heading); padding: 0 6px; }
+.foto-campos { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.foto-campos > label { width: 100%; }
+.foto-elegir { cursor: pointer; }
+.foto-elegir .boton-secundario { display: inline-block; }
+.foto-elegir:focus-within .boton-secundario { outline: 3px solid #f8b500; outline-offset: 2px; }
+.formulario small { font-weight: 400; opacity: .8; }
+.foto-vista { width: min(451px, 100%); aspect-ratio: 451 / 284; object-fit: cover; border-radius: 20px; }
 .form-error { background: #fde8e4; color: #8a1c0b; border-radius: 12px; padding: 10px 14px; font-weight: 600; }
 .form-ok { background: #e5f5e6; color: #1d5b22; border-radius: 12px; padding: 10px 14px; font-weight: 600; }
 .form-aviso { background: #fff6d6; color: #6b4e00; border-radius: 12px; padding: 10px 14px; font-size: .95rem; }

@@ -1,2 +1,4 @@
 node_modules/
 .env
+# Fotos subidas desde el panel (son datos, como la base de datos)
+public/img/subidas/

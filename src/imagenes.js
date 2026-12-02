@@ -1,0 +1,72 @@
+/**
+ * Fotos que suben los desarrolladores.
+ * - Se reciben en memoria (máx. 8 MB) y se comprueba que de verdad sean imágenes.
+ * - Se optimizan igual que las del Figma: WebP, máximo 1200 px de ancho.
+ * - Se guardan en public/img/subidas/ y en la base solo se guarda su ruta.
+ */
+const fs = require('fs/promises');
+const path = require('path');
+const crypto = require('crypto');
+const multer = require('multer');
+const sharp = require('sharp');
+const { ErrorDatos } = require('./validar');
+
+const CARPETA = path.join(__dirname, '../public/img/subidas');
+const URL_BASE = '/img/subidas';
+const FORMATOS = new Set(['jpeg', 'png', 'webp', 'gif', 'avif', 'heif', 'tiff']);
+
+// Solo una imagen por petición, máximo 8 MB, y solo los campos de texto que esperamos
+const subida = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024, files: 1, fields: 30, fieldSize: 20 * 1024 },
+}).single('imagen');
+
+// Envuelve multer para devolver mensajes claros
+function recibirImagen(req, res, next) {
+  subida(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === 'LIMIT_FILE_SIZE') return next(new ErrorDatos('La imagen pesa más de 8 MB. Usa una más ligera.'));
+    if (err instanceof multer.MulterError) return next(new ErrorDatos('No se pudo leer la imagen enviada.'));
+    next(err);
+  });
+}
+
+const slug = (s) =>
+  String(s || 'foto')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 50) || 'foto';
+
+// Convierte la imagen subida a WebP optimizado. Lanza ErrorDatos si no es una imagen válida.
+async function prepararImagen(archivo, nombre) {
+  let meta;
+  try {
+    meta = await sharp(archivo.buffer).metadata();
+  } catch {
+    throw new ErrorDatos('El archivo no es una imagen válida.');
+  }
+  if (!FORMATOS.has(meta.format)) throw new ErrorDatos('Formato no permitido. Usa JPG, PNG, WebP o GIF.');
+  if ((meta.width || 0) < 200 || (meta.height || 0) < 150) throw new ErrorDatos('La imagen es muy pequeña (mínimo 200 × 150 píxeles).');
+
+  const buffer = await sharp(archivo.buffer, { animated: false })
+    .rotate() // respeta la orientación de las fotos de celular
+    .resize({ width: 1200, withoutEnlargement: true })
+    .webp({ quality: 76 })
+    .toBuffer();
+  const archivoFinal = `${slug(nombre)}-${crypto.randomBytes(4).toString('hex')}.webp`;
+  return { buffer, url: `${URL_BASE}/${archivoFinal}`, ruta: path.join(CARPETA, archivoFinal) };
+}
+
+async function guardarImagen(img) {
+  await fs.mkdir(CARPETA, { recursive: true });
+  await fs.writeFile(img.ruta, img.buffer);
+}
+
+async function borrarImagen(img) {
+  if (img) await fs.unlink(img.ruta).catch(() => {});
+}
+
+module.exports = { recibirImagen, prepararImagen, guardarImagen, borrarImagen };
