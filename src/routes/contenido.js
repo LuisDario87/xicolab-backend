@@ -73,7 +73,7 @@ router.get(
     if (!destino) return res.status(404).json({ error: 'Destino no encontrado' });
     const id = destino.id_destino;
 
-    const [[categorias], [subcategorias], [atractivos], [imagenes], [accesos], [galerias], [tipos]] = await Promise.all([
+    const [[categorias], [subcategorias], [atractivos], [imagenes], [accesos], [galerias], [tipos], [resenas]] = await Promise.all([
       // Fotos y textos propios de este destino (si no tiene, se usa su portada)
       pool.query(
         `SELECT c.id_categoria, c.nombre, c.slug, c.plantilla, dc.imagen, dc.imagen_portada
@@ -111,7 +111,16 @@ router.get(
       ),
       pool.query('SELECT id_subcategoria, url FROM imagenes_subcategoria WHERE id_destino = ? ORDER BY id_subcategoria, orden', [id]),
       pool.query('SELECT clave, nombre, icono FROM tipos_accesibilidad ORDER BY id_tipo'),
+      // Resumen de opiniones visibles de cada lugar
+      pool.query(
+        `SELECT o.id_atractivo, COUNT(*) AS total, ROUND(AVG(o.calificacion), 1) AS promedio
+           FROM opiniones o JOIN atractivos a ON a.id_atractivo = o.id_atractivo
+          WHERE a.id_destino = ? AND o.visible = TRUE
+          GROUP BY o.id_atractivo`,
+        [id]
+      ).catch((err) => (err.code === 'ER_NO_SUCH_TABLE' ? [[]] : Promise.reject(err))), // si aún no se aplica la migración 005, sin opiniones
     ]);
+    const resenaPor = Object.fromEntries(resenas.map((r) => [r.id_atractivo, { total: r.total, promedio: Number(r.promedio) }]));
 
     // Agrupar en memoria (son pocas filas)
     const agrupar = (filas, clave) =>
@@ -157,6 +166,7 @@ router.get(
             ...a,
             imagenes: (imgsPor[a.id_atractivo] || []).map((i) => ({ url: i.url, alt: i.texto_alternativo })),
             accesibilidad: (accPor[a.id_atractivo] || []).map((x) => x.clave),
+            opiniones: resenaPor[a.id_atractivo] || { total: 0, promedio: null },
           })),
         })),
       })),

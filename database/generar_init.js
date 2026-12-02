@@ -110,6 +110,7 @@ CREATE DATABASE IF NOT EXISTS xicolab_db CHARACTER SET utf8mb4 COLLATE utf8mb4_u
 USE xicolab_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS opiniones;
 DROP TABLE IF EXISTS propuestas;
 DROP TABLE IF EXISTS usuarios;
 DROP TABLE IF EXISTS destino_subcategoria;
@@ -273,6 +274,23 @@ CREATE TABLE propuestas (
     FOREIGN KEY (id_subcategoria) REFERENCES subcategorias(id_subcategoria) ON DELETE RESTRICT,
     FOREIGN KEY (id_atractivo)    REFERENCES atractivos(id_atractivo)       ON DELETE SET NULL,
     FOREIGN KEY (revisado_por)    REFERENCES usuarios(id_usuario)           ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- Calificaciones y comentarios de los usuarios. Una opinión por persona por lugar.
+-- El desarrollador puede ocultar opiniones ofensivas o falsas (visible = FALSE).
+CREATE TABLE opiniones (
+    id_opinion           INT AUTO_INCREMENT PRIMARY KEY,
+    id_atractivo         INT NOT NULL,
+    id_usuario           INT NOT NULL,
+    calificacion         TINYINT UNSIGNED NOT NULL,
+    comentario           VARCHAR(1000),
+    visible              BOOLEAN NOT NULL DEFAULT TRUE,
+    fecha_creacion       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    fecha_actualizacion  TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_opinion_usuario (id_atractivo, id_usuario),
+    CONSTRAINT chk_opinion_calificacion CHECK (calificacion BETWEEN 1 AND 5),
+    FOREIGN KEY (id_atractivo) REFERENCES atractivos(id_atractivo) ON DELETE CASCADE,
+    FOREIGN KEY (id_usuario)   REFERENCES usuarios(id_usuario)     ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Fotos de cada atractivo (1 o más)

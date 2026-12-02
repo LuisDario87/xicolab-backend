@@ -184,7 +184,8 @@ function FormLugar({ catalogo, soloNegocios = false, conCalificacion = false, co
           </label>
         </>
       )}
-      {plantilla === "ficha" && (
+      {/* Actividades y fecha solo en Festividades; Cultura e Historia solo lleva nombre, foto, descripción y ubicación */}
+      {plantilla === "ficha" && categoria?.slug === "festividades-y-tradiciones" && (
         <>
           <label>
             Actividades

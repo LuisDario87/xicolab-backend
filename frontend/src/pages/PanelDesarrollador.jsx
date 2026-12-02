@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import FormLugar from "../components/FormLugar";
+import EliminarLugares from "../components/EliminarLugares";
+import ModerarOpiniones from "../components/ModerarOpiniones";
 import { Cargando, ErrorCarga } from "../components/Estado";
 import { enviar, leer, olvidar } from "../api";
 import { API } from "../data/sitio";
@@ -70,14 +72,26 @@ function PanelDesarrollador() {
         <button role="tab" aria-selected={pestana === "agregar"} className={pestana === "agregar" ? "activa" : ""} onClick={() => setPestana("agregar")}>
           Agregar lugar
         </button>
+        <button role="tab" aria-selected={pestana === "eliminar"} className={pestana === "eliminar" ? "activa" : ""} onClick={() => setPestana("eliminar")}>
+          Eliminar lugares
+        </button>
         <button role="tab" aria-selected={pestana === "propuestas"} className={pestana === "propuestas" ? "activa" : ""} onClick={() => setPestana("propuestas")}>
-          Propuestas de prestadores {pendientes > 0 && <span className="insignia">{pendientes}</span>}
+          Propuestas {pendientes > 0 && <span className="insignia">{pendientes}</span>}
+        </button>
+        <button role="tab" aria-selected={pestana === "opiniones"} className={pestana === "opiniones" ? "activa" : ""} onClick={() => setPestana("opiniones")}>
+          Opiniones
         </button>
       </div>
 
       {pestana === "agregar" ? (
         <section className="panel-tarjeta">
           <FormLugar catalogo={catalogo} conCalificacion conFoto textoBoton="Guardar lugar" onEnviar={agregar} />
+        </section>
+      ) : pestana === "opiniones" ? (
+        <ModerarOpiniones />
+      ) : pestana === "eliminar" ? (
+        <section className="panel-tarjeta">
+          <EliminarLugares catalogo={catalogo} />
         </section>
       ) : propuestas.length === 0 ? (
         <p className="parrafo">Todavía no hay propuestas de prestadores.</p>

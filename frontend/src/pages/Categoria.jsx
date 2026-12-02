@@ -59,6 +59,7 @@ function Categoria() {
           etiqueta={actual.nombre}
           accesibilidad={accesibilidad}
           destino={destino.nombre}
+          destinoSlug={destino.slug}
         />
       </div>
     </>

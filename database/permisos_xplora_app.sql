@@ -6,8 +6,8 @@
 -- Principio: la app solo puede hacer lo que necesita.
 --   - Leer todo el contenido (SELECT)
 --   - Crear cuentas, iniciar sesión y guardar propuestas
---   - Agregar lugares (desarrollador) y aprobar propuestas
--- No puede borrar nada ni cambiar la estructura de las tablas.
+--   - Agregar y eliminar lugares (desarrollador) y aprobar propuestas
+-- Solo puede borrar lugares (y sus fotos/accesibilidad); no puede cambiar la estructura de las tablas.
 -- ======================================================================
 
 -- Si todavía no existe el usuario, créalo (cambia la contraseña) y descomenta:
@@ -20,6 +20,14 @@ GRANT INSERT, UPDATE ON xicolab_db.propuestas TO 'xplora_app'@'localhost';
 GRANT INSERT ON xicolab_db.atractivos              TO 'xplora_app'@'localhost';
 GRANT INSERT ON xicolab_db.atractivo_accesibilidad TO 'xplora_app'@'localhost';
 GRANT INSERT ON xicolab_db.imagenes_atractivo      TO 'xplora_app'@'localhost';  -- fotos subidas desde el panel
+
+-- Eliminar lugares desde el panel de desarrollador (con sus fotos y su accesibilidad)
+GRANT DELETE ON xicolab_db.atractivos              TO 'xplora_app'@'localhost';
+GRANT DELETE ON xicolab_db.imagenes_atractivo      TO 'xplora_app'@'localhost';
+GRANT DELETE ON xicolab_db.atractivo_accesibilidad TO 'xplora_app'@'localhost';
+
+-- Opiniones: el usuario publica, edita y borra la suya; el desarrollador oculta/muestra (migración 005)
+GRANT INSERT, UPDATE, DELETE ON xicolab_db.opiniones TO 'xplora_app'@'localhost';
 
 FLUSH PRIVILEGES;
 

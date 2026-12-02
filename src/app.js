@@ -76,9 +76,18 @@ app.use('/api/v1', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-cache');
   next();
 }, leerSesion);
+// Versión publicada de la PWA (nombre del bundle JS en public/index.html).
+// La app la compara con la que tiene cargada para ofrecer "Actualizar" cuando hay una nueva.
+app.get('/api/v1/version', (req, res) => {
+  require('fs').readFile(path.join(__dirname, '../public/index.html'), 'utf8', (err, html) => {
+    const m = !err && html.match(/\/assets\/(index-[\w-]+\.js)/);
+    res.json({ version: m ? m[1] : null });
+  });
+});
 app.use('/api/v1', require('./routes/contenido'));          // contenido público (lectura)
 app.use('/api/v1/auth', require('./routes/auth'));          // registro, login, logout, yo
 app.use('/api/v1', require('./routes/paneles'));            // desarrollador y prestador (con sesión)
+app.use('/api/v1', require('./routes/opiniones'));          // calificaciones y comentarios
 
 // Rutas de API inexistentes
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta de API no encontrada' }));

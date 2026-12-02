@@ -2,12 +2,15 @@
  * Rutas con sesión: catálogo para formularios, panel de desarrollador y panel de prestador.
  *   GET  /api/v1/catalogo                         -> destinos, categorías/subcategorías y tipos de accesibilidad
  *   POST /api/v1/desarrollador/atractivos         -> agrega un lugar con foto opcional (multipart; se publica de inmediato)
+ *   GET  /api/v1/desarrollador/atractivos?id_destino&id_subcategoria -> lugares de una sección
+ *   DELETE /api/v1/desarrollador/atractivos/:id   -> elimina un lugar (y sus fotos subidas)
  *   GET  /api/v1/desarrollador/propuestas         -> propuestas de prestadores
  *   POST /api/v1/desarrollador/propuestas/:id/aprobar   -> crea el lugar a partir de la propuesta
  *   POST /api/v1/desarrollador/propuestas/:id/rechazar  { comentario? }
  *   GET  /api/v1/prestador/propuestas             -> mis propuestas
  *   POST /api/v1/prestador/propuestas             -> enviar una propuesta
  */
+const path = require('path');
 const express = require('express');
 const pool = require('../db');
 const { requiere } = require('../auth');
@@ -168,6 +171,50 @@ router.post(
       await borrarImagen(img);
       duplicado(err);
     }
+  })
+);
+
+// Lugares de una sección de un destino (para el apartado "Eliminar lugares")
+router.get(
+  '/desarrollador/atractivos',
+  requiere('desarrollador'),
+  conErrores(async (req, res) => {
+    const idDestino = v.entero(req.query.id_destino);
+    const idSub = v.entero(req.query.id_subcategoria);
+    if (!idDestino || !idSub) throw new v.ErrorDatos('Elige el destino y la sección.');
+    const [filas] = await pool.query(
+      `SELECT a.id_atractivo, a.nombre, a.fecha_creacion, u.nombre AS creado_por,
+              (SELECT i.url FROM imagenes_atractivo i WHERE i.id_atractivo = a.id_atractivo ORDER BY i.orden LIMIT 1) AS imagen
+         FROM atractivos a LEFT JOIN usuarios u ON u.id_usuario = a.creado_por
+        WHERE a.id_destino = ? AND a.id_subcategoria = ?
+        ORDER BY a.orden, a.id_atractivo`,
+      [idDestino, idSub]
+    );
+    res.json(filas);
+  })
+);
+
+// Elimina un lugar con sus fotos y su accesibilidad. No se puede deshacer.
+router.delete(
+  '/desarrollador/atractivos/:id',
+  requiere('desarrollador'),
+  conErrores(async (req, res) => {
+    const id = v.entero(req.params.id);
+    if (!id) throw new v.ErrorDatos('Lugar inválido.');
+    const { nombre, subidas } = await enTransaccion(async (con) => {
+      const [[a]] = await con.query('SELECT nombre FROM atractivos WHERE id_atractivo = ? FOR UPDATE', [id]);
+      if (!a) throw Object.assign(new Error('Ese lugar ya no existe.'), { status: 404 });
+      const [imgs] = await con.query('SELECT url FROM imagenes_atractivo WHERE id_atractivo = ?', [id]);
+      // Primero sus filas relacionadas (por si el usuario de MySQL no tiene permiso para el borrado en cascada)
+      await con.query('DELETE FROM atractivo_accesibilidad WHERE id_atractivo = ?', [id]);
+      await con.query('DELETE FROM imagenes_atractivo WHERE id_atractivo = ?', [id]);
+      await con.query('DELETE FROM atractivos WHERE id_atractivo = ?', [id]); // propuestas.id_atractivo queda en NULL
+      return { nombre: a.nombre, subidas: imgs.map((i) => i.url).filter((u) => u.startsWith('/img/subidas/')) };
+    });
+    // Solo se borran del disco las fotos subidas desde el panel (las originales del diseño se conservan)
+    await Promise.all(subidas.map((url) => borrarImagen({ ruta: path.join(__dirname, '../../public', url) })));
+    console.log(`[Panel] ${req.usuario.nombre} eliminó el lugar #${id} "${nombre}"`);
+    res.json({ ok: true, nombre });
   })
 );
 

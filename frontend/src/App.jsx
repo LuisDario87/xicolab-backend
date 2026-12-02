@@ -14,6 +14,7 @@ import Login from "./pages/Login";
 import PanelDesarrollador from "./pages/PanelDesarrollador";
 import PanelPrestador from "./pages/PanelPrestador";
 import RequiereRol from "./components/RequiereRol";
+import AvisoActualizacion from "./components/AvisoActualizacion";
 import { SesionProvider } from "./context/Sesion";
 
 function ScrollArriba() {
@@ -57,6 +58,7 @@ function App() {
           </Routes>
         </main>
         <Footer />
+        <AvisoActualizacion />
       </BrowserRouter>
       </SesionProvider>
     </PreferenciasProvider>

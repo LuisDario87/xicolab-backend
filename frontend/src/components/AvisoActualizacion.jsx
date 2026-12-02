@@ -1,0 +1,48 @@
+import { useEffect, useState } from "react";
+
+// Nombre del bundle que esta pestaña tiene cargado (ej. "index-CJUyosfW.js").
+// En desarrollo (npm run dev) no existe y el aviso no se usa.
+const versionActual = () =>
+  document.querySelector('script[type="module"][src*="/assets/index-"]')?.getAttribute("src")?.split("/").pop() || null;
+
+const CADA_MS = 5 * 60 * 1000;
+
+// Muestra "Hay una nueva versión" cuando el servidor tiene una compilación más nueva que la cargada
+function AvisoActualizacion() {
+  const [hayNueva, setHayNueva] = useState(false);
+
+  useEffect(() => {
+    const actual = versionActual();
+    if (!actual) return;
+    let vivo = true;
+    const revisar = async () => {
+      if (document.visibilityState !== "visible" || !navigator.onLine) return;
+      try {
+        const r = await fetch("/api/v1/version", { cache: "no-store" });
+        const { version } = await r.json();
+        if (vivo && version && version !== actual) setHayNueva(true);
+      } catch {
+        /* sin conexión: se revisa después */
+      }
+    };
+    revisar();
+    const intervalo = setInterval(revisar, CADA_MS);
+    document.addEventListener("visibilitychange", revisar);
+    return () => {
+      vivo = false;
+      clearInterval(intervalo);
+      document.removeEventListener("visibilitychange", revisar);
+    };
+  }, []);
+
+  if (!hayNueva) return null;
+  return (
+    <div className="aviso-actualizacion" role="status">
+      <span>Hay una nueva versión de XplorA.</span>
+      <button onClick={() => window.location.reload()}>Actualizar</button>
+      <button className="cerrar" onClick={() => setHayNueva(false)} aria-label="Cerrar aviso">×</button>
+    </div>
+  );
+}
+
+export default AvisoActualizacion;
