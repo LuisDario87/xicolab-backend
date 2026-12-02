@@ -1,22 +1,34 @@
 import { useEffect, useState } from "react";
 
-// Caché en memoria: si dos páginas piden lo mismo, solo se descarga una vez por visita
-const cache = new Map();
+// Caché en memoria: si dos páginas piden lo mismo seguido, solo se descarga una vez.
+// Dura 1 minuto: después se vuelve a pedir, para ver lugares nuevos sin recargar la app.
+const cache = new Map(); // url -> { promesa, hora }
+const VIGENCIA_MS = 60 * 1000;
 
 export function obtener(url) {
-  if (!cache.has(url)) {
-    const p = fetch(url, { headers: { Accept: "application/json" } }).then(async (res) => {
-      if (!res.ok) {
-        const err = new Error((await res.json().catch(() => null))?.error || `Error ${res.status}`);
-        err.status = res.status;
-        throw err;
-      }
-      return res.json();
-    });
-    p.catch(() => cache.delete(url)); // si falla, se reintenta la próxima vez
-    cache.set(url, p);
-  }
-  return cache.get(url);
+  const guardado = cache.get(url);
+  if (guardado && Date.now() - guardado.hora < VIGENCIA_MS) return guardado.promesa;
+
+  const promesa = fetch(url, { headers: { Accept: "application/json" } }).then(async (res) => {
+    if (!res.ok) {
+      const err = new Error((await res.json().catch(() => null))?.error || `Error ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    return res.json();
+  });
+  promesa.catch(() => cache.delete(url)); // si falla, se reintenta la próxima vez
+  cache.set(url, { promesa, hora: Date.now() });
+  return promesa;
+}
+
+// Al volver a la app (otra pestaña, app minimizada), los datos viejos se vuelven a pedir
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    for (const [url, g] of cache) if (Date.now() - g.hora >= VIGENCIA_MS) cache.delete(url);
+    window.dispatchEvent(new Event("xplora:refrescar"));
+  });
 }
 
 // Olvida una respuesta guardada en memoria (por ejemplo, después de agregar un lugar)
@@ -62,17 +74,25 @@ export async function leer(url) {
 // Hook para usar la API en un componente: { datos, error, cargando }
 export function useApi(url) {
   const [estado, setEstado] = useState({ url: null, datos: null, error: null });
+  const [vuelta, setVuelta] = useState(0); // sube al volver a la app para pedir datos frescos
+
+  useEffect(() => {
+    const refrescar = () => setVuelta((n) => n + 1);
+    window.addEventListener("xplora:refrescar", refrescar);
+    return () => window.removeEventListener("xplora:refrescar", refrescar);
+  }, []);
 
   useEffect(() => {
     let vigente = true;
     obtener(url).then(
       (datos) => vigente && setEstado({ url, datos, error: null }),
-      (error) => vigente && setEstado({ url, datos: null, error })
+      // Si al refrescar falla (por ejemplo, sin conexión), se conservan los datos que ya se ven
+      (error) => vigente && setEstado((prev) => (prev.url === url && prev.datos ? prev : { url, datos: null, error }))
     );
     return () => {
       vigente = false;
     };
-  }, [url]);
+  }, [url, vuelta]);
 
   const listo = estado.url === url;
   return { datos: listo ? estado.datos : null, error: listo ? estado.error : null, cargando: !listo };

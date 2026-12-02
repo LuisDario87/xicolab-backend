@@ -42,7 +42,7 @@ function Tarjeta({ a, accesibilidad, destino, onLlamar }) {
   return (
     <article className="establecimiento">
       <div className="est-imagen">
-        {a.imagenes[0] && <Foto img={a.imagenes[0]} />}
+        {a.imagenes[0] ? <Foto img={a.imagenes[0]} /> : <div className="sin-foto">Foto próximamente</div>}
         {a.calificacion != null && <Estrellas valor={a.calificacion} />}
       </div>
       <div className="est-texto">
