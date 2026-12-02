@@ -17,7 +17,9 @@ export function ErrorCarga({ error }) {
           ? "Estás sin conexión y esta sección todavía no se ha guardado en tu dispositivo."
           : error?.status === 404
             ? "No encontramos esta página."
-            : "No pudimos cargar la información. Intenta de nuevo en un momento."}
+            : error?.sinServidor
+              ? `${error.message} Las secciones que ya visitaste siguen disponibles.`
+              : "No pudimos cargar la información. Intenta de nuevo en un momento."}
       </p>
       <button className="ver-mapa" onClick={() => window.location.reload()}>Reintentar</button>
     </div>

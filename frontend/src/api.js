@@ -1,5 +1,34 @@
 import { useCallback, useEffect, useState } from "react";
 
+// ---------- Errores con mensajes que se entiendan ----------
+const SERVIDOR_APAGADO = "El servidor de XplorA está apagado o no responde en este momento. Inténtalo más tarde.";
+
+// Convierte una respuesta con error en un Error con un mensaje claro para el usuario
+async function errorDeRespuesta(res) {
+  const cuerpo = await res.json().catch(() => null); // el túnel apagado responde HTML, no JSON
+  let mensaje = cuerpo?.error;
+  let sinServidor = false;
+  if (res.status >= 500 && (!mensaje || [502, 503, 504].includes(res.status))) {
+    sinServidor = true;
+    mensaje = cuerpo?.error === "Base de datos no disponible"
+      ? "La base de datos de XplorA no está disponible en este momento. Inténtalo más tarde."
+      : SERVIDOR_APAGADO;
+  }
+  const err = new Error(mensaje || "Algo salió mal. Inténtalo de nuevo.");
+  err.status = res.status;
+  err.sinServidor = sinServidor;
+  return err;
+}
+
+// Cuando ni siquiera hay respuesta (sin internet o servidor inalcanzable)
+function errorSinRespuesta() {
+  const err = new Error(
+    navigator.onLine ? "No se pudo conectar con el servidor de XplorA. Inténtalo más tarde." : "No tienes conexión a internet. Revisa tu conexión e inténtalo de nuevo."
+  );
+  err.sinServidor = true;
+  return err;
+}
+
 // Caché en memoria: si dos páginas piden lo mismo seguido, solo se descarga una vez.
 // Dura 1 minuto: después se vuelve a pedir, para ver lugares nuevos sin recargar la app.
 const cache = new Map(); // url -> { promesa, hora }
@@ -9,14 +38,15 @@ export function obtener(url) {
   const guardado = cache.get(url);
   if (guardado && Date.now() - guardado.hora < VIGENCIA_MS) return guardado.promesa;
 
-  const promesa = fetch(url, { headers: { Accept: "application/json" } }).then(async (res) => {
-    if (!res.ok) {
-      const err = new Error((await res.json().catch(() => null))?.error || `Error ${res.status}`);
-      err.status = res.status;
-      throw err;
+  const promesa = fetch(url, { headers: { Accept: "application/json" } }).then(
+    async (res) => {
+      if (!res.ok) throw await errorDeRespuesta(res);
+      return res.json();
+    },
+    () => {
+      throw errorSinRespuesta();
     }
-    return res.json();
-  });
+  );
   promesa.catch(() => cache.delete(url)); // si falla, se reintenta la próxima vez
   cache.set(url, { promesa, hora: Date.now() });
   return promesa;
@@ -50,15 +80,10 @@ export async function enviar(url, datos, metodo = "POST") {
       body: datos === undefined ? undefined : esFormulario ? datos : JSON.stringify(datos),
     });
   } catch {
-    throw new Error("No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.");
+    throw errorSinRespuesta();
   }
-  const cuerpo = await res.json().catch(() => null);
-  if (!res.ok) {
-    const err = new Error(cuerpo?.error || `Error ${res.status}`);
-    err.status = res.status;
-    throw err;
-  }
-  return cuerpo;
+  if (!res.ok) throw await errorDeRespuesta(res);
+  return res.json().catch(() => null);
 }
 
 // Convierte los datos de un lugar (+ foto opcional) en un formulario multipart para enviar()
@@ -120,14 +145,14 @@ export function useLeer(url) {
 
 // Lectura que necesita sesión
 export async function leer(url) {
-  const res = await fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" });
-  const cuerpo = await res.json().catch(() => null);
-  if (!res.ok) {
-    const err = new Error(cuerpo?.error || `Error ${res.status}`);
-    err.status = res.status;
-    throw err;
+  let res;
+  try {
+    res = await fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" });
+  } catch {
+    throw errorSinRespuesta();
   }
-  return cuerpo;
+  if (!res.ok) throw await errorDeRespuesta(res);
+  return res.json();
 }
 
 // Hook para usar la API en un componente: { datos, error, cargando }
