@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import logo from "../assets/logo-footer.png";
 import RedesSociales from "./RedesSociales";
 
@@ -5,7 +6,9 @@ function Footer() {
   return (
     <footer className="footer">
       <div className="footer-content">
-        <img src={logo} alt="XplorA" className="footer-logo" />
+        <Link to="/" aria-label="XplorA, ir al inicio" className="footer-logo-enlace">
+          <img src={logo} alt="XplorA" className="footer-logo" />
+        </Link>
 
         <div className="footer-col">
           <h2>Información</h2>

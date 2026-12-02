@@ -154,6 +154,17 @@ main { display: block; min-height: 60vh; outline: none; }
 .hero-centrado { text-align: center; }
 .hero-centrado h1 { font-size: clamp(2rem, 4.6vw, 4rem); }
 .hero-subtitulo { font-size: clamp(1.4rem, 3vw, 3rem); font-weight: 600; margin: 8px 0 0 clamp(0px, 4vw, 52px); text-shadow: 0 2px 10px rgba(0,0,0,.5); }
+/* "Xicotepec" en la portada de una categoría: botón para volver al destino */
+.hero-subtitulo-enlace {
+  display: inline-flex; align-items: center; gap: .3em; color: #fff; text-decoration: none;
+  padding: .05em .6em .1em .4em; border-radius: 999px;
+  background: rgba(0, 0, 0, .3); border: 2px solid rgba(255, 255, 255, .75);
+  transition: background-color .15s, transform .15s;
+}
+.hero-subtitulo-enlace:hover, .hero-subtitulo-enlace:focus-visible {
+  background: rgba(0, 0, 0, .5); transform: translateX(-3px);
+}
+.hero-subtitulo-enlace .flecha { font-size: .7em; }
 .hero-descripcion { max-width: 560px; margin-top: 28px; font-size: 1.05rem; font-weight: 600; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
 
 .search-box {
@@ -351,7 +362,12 @@ main { display: block; min-height: 60vh; outline: none; }
 .menu-links a.active, .menu-links a:hover { color: var(--primary); text-shadow: none; }
 :root[data-theme="dark"] .menu-links a.active { color: #f8e217; }
 .menu-redes { text-align: center; color: #fff; font-weight: 700; font-size: 1.4rem; text-shadow: 0 2px 8px rgba(0,0,0,.35); }
-.menu-redes .social-icons { justify-content: center; margin-top: 10px; }
+.menu-redes .social-icons { justify-content: center; margin-top: 10px; gap: 10px; }
+/* Modo oscuro: en el menú, redes negras con aro blanco (como los botones del encabezado) */
+:root[data-theme="dark"] .menu-redes .social-icons img {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .85);
+}
 .menu-cerrar {
   position: absolute; top: 10px; right: 20px; width: 52px; height: 52px; border-radius: 50%;
   border: 0; background: var(--primary); color: #fff; font-size: 2rem; line-height: 1;
@@ -402,6 +418,7 @@ main { display: block; min-height: 60vh; outline: none; }
   display: grid; grid-template-columns: 1.2fr 1fr 1fr 1.2fr; gap: 24px; align-items: center;
 }
 .footer-logo { width: 240px; }
+.footer-logo-enlace { display: inline-block; border-radius: 12px; }
 /* Modo oscuro: pie de página en blanco y negro */
 :root[data-theme="dark"] .footer-logo { filter: grayscale(1) brightness(0); }
 :root[data-theme="dark"] .footer-col h2 { color: #000; }
@@ -410,7 +427,9 @@ main { display: block; min-height: 60vh; outline: none; }
 .footer-col a, .footer-col p { font-size: .9rem; font-weight: 300; text-decoration: none; }
 .footer-col.centro { text-align: center; }
 .social-icons { display: flex; gap: 6px; list-style: none; justify-content: center; }
-.social-icons img { width: 48px; height: 48px; }
+/* Fondo blanco: en Facebook, Instagram y TikTok el logo es un hueco transparente;
+   así se ve blanco sobre cualquier fondo (pie, menú, modo oscuro) */
+.social-icons img { width: 48px; height: 48px; border-radius: 50%; background: #fff; }
 .copyright { background: var(--footer-bar); color: #fff; text-align: center; padding: 14px; font-weight: 700; font-size: .95rem; }
 
 .no-encontrado { text-align: center; padding: 160px 16px 80px; }
