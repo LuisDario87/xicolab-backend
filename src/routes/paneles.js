@@ -8,14 +8,15 @@
  *   POST /api/v1/desarrollador/propuestas/:id/aprobar   -> crea el lugar a partir de la propuesta
  *   POST /api/v1/desarrollador/propuestas/:id/rechazar  { comentario? }
  *   GET  /api/v1/prestador/propuestas             -> mis propuestas
- *   POST /api/v1/prestador/propuestas             -> enviar una propuesta
+ *   POST /api/v1/prestador/propuestas             -> enviar una propuesta (multipart, foto opcional en carpeta privada)
+ *   GET  /api/v1/propuestas/:id/imagen            -> foto privada (desarrollador o el prestador dueño)
  */
 const path = require('path');
 const express = require('express');
 const pool = require('../db');
 const { requiere } = require('../auth');
 const v = require('../validar');
-const { recibirImagen, prepararImagen, guardarImagen, borrarImagen } = require('../imagenes');
+const { recibirImagen, prepararImagen, guardarImagen, borrarImagen, rutaPrivada, publicarImagenPrivada, borrarImagenPrivada } = require('../imagenes');
 
 const router = express.Router();
 const conErrores = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -231,7 +232,31 @@ router.get(
          JOIN categorias c ON c.id_categoria = s.id_categoria
         ORDER BY p.estado = 'pendiente' DESC, p.fecha_creacion DESC`
     );
-    res.json(filas.map((p) => ({ ...p, accesibilidad: p.accesibilidad ? p.accesibilidad.split(',') : [] })));
+    // El nombre del archivo privado no se expone: la foto se pide a /propuestas/:id/imagen
+    res.json(
+      filas.map(({ imagen_archivo, ...p }) => ({
+        ...p,
+        tiene_imagen: Boolean(imagen_archivo),
+        accesibilidad: p.accesibilidad ? p.accesibilidad.split(',') : [],
+      }))
+    );
+  })
+);
+
+// Foto privada de una propuesta: solo la ven los desarrolladores y el prestador que la envió
+router.get(
+  '/propuestas/:id/imagen',
+  requiere('desarrollador', 'prestador'),
+  conErrores(async (req, res) => {
+    const [[p]] = await pool.query('SELECT id_usuario, imagen_archivo FROM propuestas WHERE id_propuesta = ?', [v.entero(req.params.id)]);
+    const esDueno = p && p.id_usuario === req.usuario.id_usuario;
+    if (!p || !p.imagen_archivo || (req.usuario.rol !== 'desarrollador' && !esDueno)) {
+      return res.status(404).json({ error: 'Imagen no encontrada' });
+    }
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.sendFile(rutaPrivada(p.imagen_archivo), (err) => {
+      if (err && !res.headersSent) res.status(404).json({ error: 'Imagen no encontrada' });
+    });
   })
 );
 
@@ -240,19 +265,40 @@ router.post(
   requiere('desarrollador'),
   conErrores(async (req, res) => {
     const id = v.entero(req.params.id);
-    const resultado = await enTransaccion(async (con) => {
-      const [[p]] = await con.query('SELECT * FROM propuestas WHERE id_propuesta = ? FOR UPDATE', [id]);
-      if (!p) throw Object.assign(new Error('Propuesta no encontrada'), { status: 404 });
-      if (p.estado !== 'pendiente') throw new v.ErrorDatos('Esta propuesta ya fue revisada.');
-      const datos = await validarLugar({ ...p, accesibilidad: p.accesibilidad ? p.accesibilidad.split(',') : [] });
-      const idAtractivo = await crearAtractivo(con, datos, req.usuario.id_usuario);
-      await con.query(
-        `UPDATE propuestas SET estado = 'aprobada', id_atractivo = ?, revisado_por = ?, fecha_revision = NOW(), comentario = ? WHERE id_propuesta = ?`,
-        [idAtractivo, req.usuario.id_usuario, v.opcional(req.body.comentario), id]
-      );
-      return { id_atractivo: idAtractivo };
-    }).catch(duplicado);
-    res.json(resultado);
+    let publicada = null; // copia pública de la foto (se borra si algo falla)
+    let archivoPrivado = null;
+    try {
+      const resultado = await enTransaccion(async (con) => {
+        const [[p]] = await con.query('SELECT * FROM propuestas WHERE id_propuesta = ? FOR UPDATE', [id]);
+        if (!p) throw Object.assign(new Error('Propuesta no encontrada'), { status: 404 });
+        if (p.estado !== 'pendiente') throw new v.ErrorDatos('Esta propuesta ya fue revisada.');
+        const datos = await validarLugar({ ...p, accesibilidad: p.accesibilidad ? p.accesibilidad.split(',') : [] });
+        const idAtractivo = await crearAtractivo(con, datos, req.usuario.id_usuario);
+        // La foto de la propuesta pasa de la carpeta privada a la pública y se liga al nuevo lugar
+        if (p.imagen_archivo) {
+          archivoPrivado = p.imagen_archivo;
+          publicada = await publicarImagenPrivada(p.imagen_archivo).catch(() => null);
+          if (publicada) {
+            await con.query('INSERT INTO imagenes_atractivo (id_atractivo, url, texto_alternativo, orden) VALUES (?, ?, ?, 1)', [
+              idAtractivo,
+              publicada.url,
+              p.imagen_nombre || p.nombre,
+            ]);
+          }
+        }
+        await con.query(
+          `UPDATE propuestas SET estado = 'aprobada', id_atractivo = ?, imagen_archivo = NULL, revisado_por = ?, fecha_revision = NOW(), comentario = ?
+            WHERE id_propuesta = ?`,
+          [idAtractivo, req.usuario.id_usuario, v.opcional(req.body.comentario), id]
+        );
+        return { id_atractivo: idAtractivo, imagen: publicada?.url || null };
+      });
+      await borrarImagenPrivada(archivoPrivado); // ya está en la carpeta pública
+      res.json(resultado);
+    } catch (err) {
+      await borrarImagen(publicada);
+      duplicado(err);
+    }
   })
 );
 
@@ -261,12 +307,14 @@ router.post(
   requiere('desarrollador'),
   conErrores(async (req, res) => {
     const id = v.entero(req.params.id);
+    const [[p]] = await pool.query('SELECT imagen_archivo FROM propuestas WHERE id_propuesta = ?', [id]);
     const [r] = await pool.query(
-      `UPDATE propuestas SET estado = 'rechazada', revisado_por = ?, fecha_revision = NOW(), comentario = ?
+      `UPDATE propuestas SET estado = 'rechazada', imagen_archivo = NULL, revisado_por = ?, fecha_revision = NOW(), comentario = ?
         WHERE id_propuesta = ? AND estado = 'pendiente'`,
       [req.usuario.id_usuario, v.opcional(req.body.comentario), id]
     );
     if (!r.affectedRows) throw new v.ErrorDatos('La propuesta no existe o ya fue revisada.');
+    await borrarImagenPrivada(p?.imagen_archivo); // la foto de una propuesta rechazada no se conserva
     res.json({ ok: true });
   })
 );
@@ -278,6 +326,7 @@ router.get(
   conErrores(async (req, res) => {
     const [filas] = await pool.query(
       `SELECT p.id_propuesta, p.nombre, p.estado, p.comentario, p.fecha_creacion, p.fecha_revision,
+              p.imagen_archivo IS NOT NULL AS tiene_imagen, p.imagen_nombre,
               d.nombre AS destino, d.slug AS destino_slug, s.nombre AS seccion
          FROM propuestas p
          JOIN destinos d ON d.id_destino = p.id_destino
@@ -285,27 +334,45 @@ router.get(
         WHERE p.id_usuario = ? ORDER BY p.fecha_creacion DESC`,
       [req.usuario.id_usuario]
     );
-    res.json(filas);
+    res.json(filas.map((f) => ({ ...f, tiene_imagen: Boolean(f.tiene_imagen) })));
   })
 );
 
+// Recibe multipart: los datos del negocio + (opcional) "imagen" y "nombre_imagen"
 router.post(
   '/prestador/propuestas',
   requiere('prestador'),
+  recibirImagen,
   conErrores(async (req, res) => {
-    const d = await validarLugar(req.body, { soloNegocios: true });
+    const body = { ...req.body, accesibilidad: [].concat(req.body.accesibilidad || []) };
+    const d = await validarLugar(body, { soloNegocios: true });
     const [[{ pendientes }]] = await pool.query(
       "SELECT COUNT(*) AS pendientes FROM propuestas WHERE id_usuario = ? AND estado = 'pendiente'",
       [req.usuario.id_usuario]
     );
     if (pendientes >= 5) throw new v.ErrorDatos('Ya tienes 5 propuestas en revisión. Espera a que el equipo las revise.');
-    const [r] = await pool.query(
-      `INSERT INTO propuestas (id_usuario, id_destino, id_subcategoria, nombre, descripcion, ubicacion, horarios, telefono, accesibilidad)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [req.usuario.id_usuario, d.id_destino, d.id_subcategoria, d.nombre, d.descripcion, d.ubicacion, d.horarios, d.telefono,
-        d.accesibilidad.join(',') || null]
-    );
-    res.status(201).json({ id_propuesta: r.insertId });
+
+    // La foto se guarda en la carpeta PRIVADA hasta que un desarrollador apruebe la propuesta
+    let img = null;
+    if (req.file) {
+      const nombreImagen = v.texto(body.nombre_imagen, { max: 255 }) || d.nombre;
+      img = await prepararImagen(req.file, nombreImagen, { privada: true });
+      img.alt = nombreImagen;
+      await guardarImagen(img);
+    }
+    try {
+      const [r] = await pool.query(
+        `INSERT INTO propuestas (id_usuario, id_destino, id_subcategoria, nombre, descripcion, ubicacion, horarios, telefono, accesibilidad,
+                                 imagen_archivo, imagen_nombre)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [req.usuario.id_usuario, d.id_destino, d.id_subcategoria, d.nombre, d.descripcion, d.ubicacion, d.horarios, d.telefono,
+          d.accesibilidad.join(',') || null, img?.archivo || null, img?.alt || null]
+      );
+      res.status(201).json({ id_propuesta: r.insertId, con_imagen: Boolean(img) });
+    } catch (err) {
+      await borrarImagen(img);
+      throw err;
+    }
   })
 );
 

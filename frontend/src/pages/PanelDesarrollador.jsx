@@ -4,7 +4,7 @@ import FormLugar from "../components/FormLugar";
 import EliminarLugares from "../components/EliminarLugares";
 import ModerarOpiniones from "../components/ModerarOpiniones";
 import { Cargando, ErrorCarga } from "../components/Estado";
-import { enviar, leer, olvidar } from "../api";
+import { enviar, formularioLugar, leer, olvidar } from "../api";
 import { API } from "../data/sitio";
 import { useSesion } from "../context/Sesion";
 
@@ -33,16 +33,7 @@ function PanelDesarrollador() {
 
   const agregar = async (datos, foto) => {
     // Se manda como formulario (multipart) para poder incluir la imagen
-    const fd = new FormData();
-    for (const [k, valor] of Object.entries(datos)) {
-      if (Array.isArray(valor)) valor.forEach((x) => fd.append(k, x));
-      else if (valor !== undefined && valor !== null) fd.append(k, valor);
-    }
-    if (foto) {
-      fd.append("imagen", foto.archivo);
-      fd.append("nombre_imagen", foto.nombre);
-    }
-    await enviar("/api/v1/desarrollador/atractivos", fd);
+    await enviar("/api/v1/desarrollador/atractivos", formularioLugar(datos, foto));
     const d = catalogo.destinos.find((x) => x.id_destino === datos.id_destino);
     if (d) olvidar(API.destino(d.slug)); // para que la página pública lo muestre al volver
     return `Listo: "${datos.nombre}" se guardó en la base de datos${foto ? " con su imagen" : ""}${d?.tiene_portal ? " y ya aparece en la app" : ""}.`;
@@ -106,6 +97,14 @@ function PanelDesarrollador() {
               <p className="propuesta-meta">
                 {p.categoria} › {p.seccion} · {p.destino} · enviada el {fecha(p.fecha_creacion)} por {p.prestador} ({p.prestador_email})
               </p>
+              {p.tiene_imagen ? (
+                <figure className="propuesta-foto">
+                  <img src={`/api/v1/propuestas/${p.id_propuesta}/imagen`} alt={p.imagen_nombre || `Foto de ${p.nombre}`} loading="lazy" />
+                  <figcaption>{p.imagen_nombre} · foto privada hasta que apruebes</figcaption>
+                </figure>
+              ) : (
+                p.estado === "pendiente" && <p className="propuesta-meta">Sin foto.</p>
+              )}
               <p className="pre">{p.descripcion}</p>
               <dl className="propuesta-datos">
                 {p.ubicacion && (<><dt>Ubicación</dt><dd>{p.ubicacion}</dd></>)}

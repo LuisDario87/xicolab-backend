@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import FormLugar from "../components/FormLugar";
 import { Cargando, ErrorCarga } from "../components/Estado";
-import { enviar, leer } from "../api";
+import { enviar, formularioLugar, leer } from "../api";
 import { useSesion } from "../context/Sesion";
 
 const ESTADO = { pendiente: "En revisión", aprobada: "Aprobada y publicada", rechazada: "No aprobada" };
@@ -24,8 +24,8 @@ function PanelPrestador() {
   if (error) return <ErrorCarga error={error} />;
   if (!catalogo || !propuestas) return <Cargando />;
 
-  const proponer = async (datos) => {
-    await enviar("/api/v1/prestador/propuestas", datos);
+  const proponer = async (datos, foto) => {
+    await enviar("/api/v1/prestador/propuestas", formularioLugar(datos, foto));
     await cargarPropuestas();
     return "¡Gracias! Recibimos tu propuesta. El equipo de XplorA la revisará y aquí verás si fue aprobada.";
   };
@@ -42,7 +42,8 @@ function PanelPrestador() {
 
       <section className="panel-tarjeta">
         <h2>Nueva propuesta</h2>
-        <FormLugar catalogo={catalogo} soloNegocios textoBoton="Enviar propuesta" onEnviar={proponer} />
+        <FormLugar catalogo={catalogo} soloNegocios conFoto textoBoton="Enviar propuesta" onEnviar={proponer} />
+        <p className="propuesta-meta">La foto solo la verá el equipo de XplorA hasta que tu propuesta sea aprobada.</p>
       </section>
 
       <section>
@@ -61,6 +62,11 @@ function PanelPrestador() {
                   {p.seccion} · {p.destino} · enviada el {fecha(p.fecha_creacion)}
                   {p.fecha_revision && ` · revisada el ${fecha(p.fecha_revision)}`}
                 </p>
+                {p.tiene_imagen && (
+                  <figure className="propuesta-foto">
+                    <img src={`/api/v1/propuestas/${p.id_propuesta}/imagen`} alt={p.imagen_nombre || `Foto de ${p.nombre}`} loading="lazy" />
+                  </figure>
+                )}
                 {p.comentario && <p className="pre">Comentario del equipo: {p.comentario}</p>}
               </li>
             ))}

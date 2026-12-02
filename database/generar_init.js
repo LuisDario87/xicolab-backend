@@ -263,7 +263,9 @@ CREATE TABLE propuestas (
     horarios         VARCHAR(255),
     telefono         VARCHAR(20),
     accesibilidad    VARCHAR(200),          -- claves separadas por coma (ej. "rampa,senas")
-    estado           ENUM('pendiente', 'aprobada', 'rechazada') NOT NULL DEFAULT 'pendiente',
+    imagen_archivo   VARCHAR(100) NULL,     -- archivo en uploads/propuestas/ (privado)
+    imagen_nombre    VARCHAR(255) NULL,     -- descripción de la foto (texto alternativo)
+    estado          ENUM('pendiente', 'aprobada', 'rechazada') NOT NULL DEFAULT 'pendiente',
     comentario       VARCHAR(255),          -- nota del desarrollador al revisar
     id_atractivo     INT NULL,              -- atractivo creado al aprobarla
     revisado_por     INT NULL,

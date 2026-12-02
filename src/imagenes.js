@@ -40,8 +40,18 @@ const slug = (s) =>
     .replace(/^-|-$/g, '')
     .slice(0, 50) || 'foto';
 
+// Fotos de propuestas pendientes: carpeta PRIVADA (fuera de public/, no se puede abrir por internet)
+const PRIVADA = path.join(__dirname, '../uploads/propuestas');
+const NOMBRE_VALIDO = /^[a-z0-9-]+\.webp$/;
+
+const rutaPrivada = (archivo) => {
+  if (!NOMBRE_VALIDO.test(archivo || '')) throw new Error('Nombre de archivo inválido');
+  return path.join(PRIVADA, archivo);
+};
+
 // Convierte la imagen subida a WebP optimizado. Lanza ErrorDatos si no es una imagen válida.
-async function prepararImagen(archivo, nombre) {
+// Con { privada: true } se guardará en la carpeta privada (propuestas pendientes).
+async function prepararImagen(archivo, nombre, { privada = false } = {}) {
   let meta;
   try {
     meta = await sharp(archivo.buffer).metadata();
@@ -57,11 +67,13 @@ async function prepararImagen(archivo, nombre) {
     .webp({ quality: 76 })
     .toBuffer();
   const archivoFinal = `${slug(nombre)}-${crypto.randomBytes(4).toString('hex')}.webp`;
-  return { buffer, url: `${URL_BASE}/${archivoFinal}`, ruta: path.join(CARPETA, archivoFinal) };
+  return privada
+    ? { buffer, archivo: archivoFinal, ruta: rutaPrivada(archivoFinal) }
+    : { buffer, archivo: archivoFinal, url: `${URL_BASE}/${archivoFinal}`, ruta: path.join(CARPETA, archivoFinal) };
 }
 
 async function guardarImagen(img) {
-  await fs.mkdir(CARPETA, { recursive: true });
+  await fs.mkdir(path.dirname(img.ruta), { recursive: true });
   await fs.writeFile(img.ruta, img.buffer);
 }
 
@@ -69,4 +81,24 @@ async function borrarImagen(img) {
   if (img) await fs.unlink(img.ruta).catch(() => {});
 }
 
-module.exports = { recibirImagen, prepararImagen, guardarImagen, borrarImagen };
+// Al aprobar una propuesta: copia su foto privada a la carpeta pública. Devuelve { url, ruta }.
+async function publicarImagenPrivada(archivo) {
+  const destino = path.join(CARPETA, archivo);
+  await fs.mkdir(CARPETA, { recursive: true });
+  await fs.copyFile(rutaPrivada(archivo), destino);
+  return { url: `${URL_BASE}/${archivo}`, ruta: destino };
+}
+
+async function borrarImagenPrivada(archivo) {
+  if (archivo) await fs.unlink(rutaPrivada(archivo)).catch(() => {});
+}
+
+module.exports = {
+  recibirImagen,
+  prepararImagen,
+  guardarImagen,
+  borrarImagen,
+  rutaPrivada,
+  publicarImagenPrivada,
+  borrarImagenPrivada,
+};

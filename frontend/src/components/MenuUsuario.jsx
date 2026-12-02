@@ -32,10 +32,12 @@ function MenuUsuario() {
   }
 
   const primerNombre = usuario.nombre.split(" ")[0];
+  // Primero se sale del panel (al inicio) y luego se cierra la sesión;
+  // así el login no "recuerda" el panel para la siguiente cuenta que entre
   const cerrar = async () => {
     setAbierto(false);
+    navegar("/", { replace: true });
     await salir();
-    navegar("/");
   };
 
   return (

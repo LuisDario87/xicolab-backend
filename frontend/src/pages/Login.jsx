@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { inicioPorRol, useSesion } from "../context/Sesion";
+import { destinoTrasLogin, useSesion } from "../context/Sesion";
 import logo from "../assets/logo-footer.png";
 
 // Inicio de sesión y registro (usuario o prestador). Las cuentas de desarrollador se crean con un comando.
@@ -15,7 +15,7 @@ function Login() {
   const [enviando, setEnviando] = useState(false);
 
   if (cargando) return null;
-  if (usuario && !enviando) return <Navigate to={state?.desde || inicioPorRol(usuario.rol)} replace />;
+  if (usuario && !enviando) return <Navigate to={destinoTrasLogin(state?.desde, usuario.rol)} replace />;
 
   const enviarFormulario = async (e) => {
     e.preventDefault();
@@ -31,7 +31,7 @@ function Login() {
         modo === "entrar"
           ? await entrar(f.get("email"), f.get("password"))
           : await registrar({ nombre: f.get("nombre"), email: f.get("email"), password: f.get("password"), prestador });
-      navegar(state?.desde || inicioPorRol(u.rol), { replace: true });
+      navegar(destinoTrasLogin(state?.desde, u.rol), { replace: true });
     } catch (err) {
       setError(err.message);
       setEnviando(false);

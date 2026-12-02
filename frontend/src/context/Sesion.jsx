@@ -41,3 +41,14 @@ export const useSesion = () => useContext(SesionCtx);
 // A dónde lleva cada rol después de iniciar sesión
 // eslint-disable-next-line react-refresh/only-export-components
 export const inicioPorRol = (rol) => (rol === "desarrollador" ? "/desarrollador" : rol === "prestador" ? "/prestador" : "/");
+
+// Páginas que solo puede abrir un rol
+const SOLO_PARA = { "/desarrollador": "desarrollador", "/prestador": "prestador" };
+
+// A dónde ir después de iniciar sesión: la página que se intentaba abrir, solo si ese rol puede verla
+// eslint-disable-next-line react-refresh/only-export-components
+export const destinoTrasLogin = (desde, rol) => {
+  if (!desde || desde.startsWith("/login")) return inicioPorRol(rol);
+  const requerido = Object.entries(SOLO_PARA).find(([ruta]) => desde.startsWith(ruta))?.[1];
+  return requerido && requerido !== rol ? inicioPorRol(rol) : desde;
+};

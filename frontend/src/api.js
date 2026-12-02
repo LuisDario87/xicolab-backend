@@ -61,6 +61,20 @@ export async function enviar(url, datos, metodo = "POST") {
   return cuerpo;
 }
 
+// Convierte los datos de un lugar (+ foto opcional) en un formulario multipart para enviar()
+export function formularioLugar(datos, foto) {
+  const fd = new FormData();
+  for (const [k, valor] of Object.entries(datos)) {
+    if (Array.isArray(valor)) valor.forEach((x) => fd.append(k, x));
+    else if (valor !== undefined && valor !== null) fd.append(k, valor);
+  }
+  if (foto) {
+    fd.append("imagen", foto.archivo);
+    fd.append("nombre_imagen", foto.nombre);
+  }
+  return fd;
+}
+
 // Lectura que necesita sesión (no se guarda en la caché en memoria)
 export async function leer(url) {
   const res = await fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" });
