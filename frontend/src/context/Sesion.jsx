@@ -1,35 +1,73 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { enviar, leer } from "../api";
+import { enviar, leer, limpiarCacheSesion, precargar } from "../api";
 
 const SesionCtx = createContext(null);
 
+// Se recuerda QUIÉN inició sesión (nombre y rol, no la contraseña ni el token) para mostrar
+// el menú y los paneles al instante al abrir la app. El servidor lo confirma en segundo plano.
+const CLAVE = "xplora-usuario";
+const recordado = () => {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE) || "null");
+  } catch {
+    return null;
+  }
+};
+const recordar = (u) => {
+  try {
+    if (u) localStorage.setItem(CLAVE, JSON.stringify({ id: u.id, nombre: u.nombre, rol: u.rol, email: u.email }));
+    else localStorage.removeItem(CLAVE);
+  } catch {
+    /* almacenamiento no disponible */
+  }
+};
+
+// Al iniciar sesión, los paneles descargan de una vez lo que van a necesitar
+const precargarPara = (rol) => {
+  if (rol === "desarrollador") {
+    precargar("/api/v1/catalogo");
+    precargar("/api/v1/desarrollador/propuestas");
+  } else if (rol === "prestador") {
+    precargar("/api/v1/catalogo");
+    precargar("/api/v1/prestador/propuestas");
+  }
+};
+
 // Sesión del usuario: la cookie la maneja el servidor; aquí solo guardamos quién es
 export function SesionProvider({ children }) {
-  const [usuario, setUsuario] = useState(null);
-  const [cargando, setCargando] = useState(true);
+  const [usuario, setUsuario] = useState(recordado);
+  const [cargando, setCargando] = useState(() => !recordado());
 
   useEffect(() => {
     leer("/api/v1/auth/yo")
-      .then(setUsuario)
-      .catch(() => setUsuario(null)) // sin conexión: se trata como sesión cerrada
+      .then((u) => {
+        setUsuario(u);
+        recordar(u);
+        if (u) precargarPara(u.rol);
+      })
+      .catch(() => {
+        /* sin conexión: se mantiene lo recordado */
+      })
       .finally(() => setCargando(false));
   }, []);
 
-  const entrar = useCallback(async (email, password) => {
-    const u = await enviar("/api/v1/auth/login", { email, password });
+  const iniciar = useCallback((u) => {
+    limpiarCacheSesion();
     setUsuario(u);
+    recordar(u);
+    precargarPara(u.rol);
     return u;
   }, []);
 
-  const registrar = useCallback(async (datos) => {
-    const u = await enviar("/api/v1/auth/registro", datos);
-    setUsuario(u);
-    return u;
-  }, []);
+  const entrar = useCallback(async (email, password) => iniciar(await enviar("/api/v1/auth/login", { email, password })), [iniciar]);
+  const registrar = useCallback(async (datos) => iniciar(await enviar("/api/v1/auth/registro", datos)), [iniciar]);
 
   const salir = useCallback(async () => {
-    await enviar("/api/v1/auth/logout").catch(() => {});
+    // Se cierra en la app al momento; el aviso al servidor va detrás
     setUsuario(null);
+    recordar(null);
+    limpiarCacheSesion();
+    await enviar("/api/v1/auth/logout").catch(() => {});
   }, []);
 
   return <SesionCtx.Provider value={{ usuario, cargando, entrar, registrar, salir }}>{children}</SesionCtx.Provider>;

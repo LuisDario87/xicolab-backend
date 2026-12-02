@@ -253,7 +253,8 @@ router.get(
     if (!p || !p.imagen_archivo || (req.usuario.rol !== 'desarrollador' && !esDueno)) {
       return res.status(404).json({ error: 'Imagen no encontrada' });
     }
-    res.setHeader('Cache-Control', 'private, no-store');
+    // Privada (solo este navegador la guarda) por 10 minutos: no se vuelve a descargar en cada visita al panel
+    res.setHeader('Cache-Control', 'private, max-age=600');
     res.sendFile(rutaPrivada(p.imagen_archivo), (err) => {
       if (err && !res.headersSent) res.status(404).json({ error: 'Imagen no encontrada' });
     });

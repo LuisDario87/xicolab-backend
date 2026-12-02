@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import FormLugar from "../components/FormLugar";
 import EliminarLugares from "../components/EliminarLugares";
 import ModerarOpiniones from "../components/ModerarOpiniones";
 import { Cargando, ErrorCarga } from "../components/Estado";
-import { enviar, formularioLugar, leer, olvidar } from "../api";
+import { enviar, formularioLugar, olvidar, useLeer } from "../api";
 import { API } from "../data/sitio";
 import { useSesion } from "../context/Sesion";
 
@@ -15,18 +15,14 @@ const fecha = (f) => (f ? new Date(f).toLocaleDateString("es-MX", { day: "numeri
 function PanelDesarrollador() {
   const { usuario } = useSesion();
   const [pestana, setPestana] = useState("agregar");
-  const [catalogo, setCatalogo] = useState(null);
-  const [propuestas, setPropuestas] = useState(null);
-  const [error, setError] = useState(null);
+  // Se muestra al instante lo último guardado y se actualiza en segundo plano
+  const cat = useLeer("/api/v1/catalogo");
+  const prop = useLeer("/api/v1/desarrollador/propuestas");
+  const catalogo = cat.datos;
+  const propuestas = prop.datos;
+  const cargarPropuestas = prop.recargar;
 
-  const cargarPropuestas = useCallback(() => leer("/api/v1/desarrollador/propuestas").then(setPropuestas, setError), []);
-
-  useEffect(() => {
-    leer("/api/v1/catalogo").then(setCatalogo, setError);
-    cargarPropuestas();
-  }, [cargarPropuestas]);
-
-  if (error) return <ErrorCarga error={error} />;
+  if (cat.error || prop.error) return <ErrorCarga error={cat.error || prop.error} />;
   if (!catalogo || !propuestas) return <Cargando />;
 
   const pendientes = propuestas.filter((p) => p.estado === "pendiente").length;
@@ -46,7 +42,7 @@ function PanelDesarrollador() {
       await enviar(`/api/v1/desarrollador/propuestas/${p.id_propuesta}/${accion}`, { comentario });
       const d = catalogo.destinos.find((x) => x.id_destino === p.id_destino);
       if (d) olvidar(API.destino(d.slug));
-      await cargarPropuestas();
+      cargarPropuestas();
     } catch (err) {
       alert(err.message);
     }

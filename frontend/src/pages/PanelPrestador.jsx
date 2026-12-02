@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
 import FormLugar from "../components/FormLugar";
 import { Cargando, ErrorCarga } from "../components/Estado";
-import { enviar, formularioLugar, leer } from "../api";
+import { enviar, formularioLugar, useLeer } from "../api";
 import { useSesion } from "../context/Sesion";
 
 const ESTADO = { pendiente: "En revisión", aprobada: "Aprobada y publicada", rechazada: "No aprobada" };
@@ -10,23 +9,18 @@ const fecha = (f) => (f ? new Date(f).toLocaleDateString("es-MX", { day: "numeri
 // Panel del prestador: propone su negocio y ve en qué va su propuesta
 function PanelPrestador() {
   const { usuario } = useSesion();
-  const [catalogo, setCatalogo] = useState(null);
-  const [propuestas, setPropuestas] = useState(null);
-  const [error, setError] = useState(null);
+  // Se muestra al instante lo último guardado y se actualiza en segundo plano
+  const cat = useLeer("/api/v1/catalogo");
+  const prop = useLeer("/api/v1/prestador/propuestas");
+  const catalogo = cat.datos;
+  const propuestas = prop.datos;
 
-  const cargarPropuestas = useCallback(() => leer("/api/v1/prestador/propuestas").then(setPropuestas, setError), []);
-
-  useEffect(() => {
-    leer("/api/v1/catalogo").then(setCatalogo, setError);
-    cargarPropuestas();
-  }, [cargarPropuestas]);
-
-  if (error) return <ErrorCarga error={error} />;
+  if (cat.error || prop.error) return <ErrorCarga error={cat.error || prop.error} />;
   if (!catalogo || !propuestas) return <Cargando />;
 
   const proponer = async (datos, foto) => {
     await enviar("/api/v1/prestador/propuestas", formularioLugar(datos, foto));
-    await cargarPropuestas();
+    prop.recargar();
     return "¡Gracias! Recibimos tu propuesta. El equipo de XplorA la revisará y aquí verás si fue aprobada.";
   };
 

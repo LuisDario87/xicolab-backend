@@ -16,7 +16,9 @@ if (!SECRETO || SECRETO.length < 32) {
   console.warn('[Auth] JWT_SECRET no está en .env: se usará uno temporal (las sesiones se cerrarán al reiniciar el servidor).');
 }
 
-const cifrar = (password) => bcrypt.hash(password, 12);
+// Costo 10: el valor recomendado por defecto (≈70 ms). Las contraseñas cifradas antes con costo 12
+// siguen funcionando, porque el costo va guardado dentro de cada hash.
+const cifrar = (password) => bcrypt.hash(password, 10);
 const comparar = (password, hash) => bcrypt.compare(password, hash);
 
 function iniciarSesion(res, usuario) {

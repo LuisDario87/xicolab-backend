@@ -1,44 +1,29 @@
-import { useEffect, useState } from "react";
-import { enviar, leer, olvidar } from "../api";
+import { useState } from "react";
+import { enviar, olvidar, useLeer } from "../api";
 
 const fecha = (f) => new Date(f).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
 
 // Pestaña del panel de desarrollador: ver las últimas opiniones y ocultar/mostrar las que no cumplan las reglas
 function ModerarOpiniones() {
-  const [resultado, setResultado] = useState({ vuelta: -1, filas: [] });
-  const [vuelta, setVuelta] = useState(0);
+  const lista = useLeer("/api/v1/desarrollador/opiniones"); // al instante si ya se había abierto
   const [error, setError] = useState("");
-  const opiniones = resultado.vuelta === vuelta ? resultado.filas : null;
-
-  useEffect(() => {
-    let vigente = true;
-    leer("/api/v1/desarrollador/opiniones").then(
-      (filas) => vigente && setResultado({ vuelta, filas }),
-      (err) => {
-        if (!vigente) return;
-        setResultado({ vuelta, filas: [] });
-        setError(err.message);
-      }
-    );
-    return () => {
-      vigente = false;
-    };
-  }, [vuelta]);
+  const opiniones = lista.error ? [] : lista.datos;
 
   const cambiar = async (o) => {
     try {
       await enviar(`/api/v1/desarrollador/opiniones/${o.id_opinion}/${o.visible ? "ocultar" : "mostrar"}`);
       olvidar(); // los promedios públicos cambian
-      setVuelta((n) => n + 1);
+      lista.recargar();
     } catch (err) {
       setError(err.message);
     }
   };
 
   if (opiniones === null) return <p>Cargando opiniones…</p>;
+  const mensajeError = error || lista.error?.message;
   return (
     <>
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {mensajeError && <p className="form-error" role="alert">{mensajeError}</p>}
       {opiniones.length === 0 ? (
         <p className="parrafo">Todavía no hay opiniones de usuarios.</p>
       ) : (

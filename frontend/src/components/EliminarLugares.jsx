@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { enviar, leer, olvidar } from "../api";
+import { useState } from "react";
+import { enviar, olvidar, useLeer } from "../api";
 import { API } from "../data/sitio";
 
 // Apartado del panel de desarrollador: elegir destino y sección, y eliminar lugares
@@ -8,32 +8,13 @@ function EliminarLugares({ catalogo }) {
   const [idCategoria, setIdCategoria] = useState(catalogo.categorias[0]?.id_categoria ?? "");
   const categoria = catalogo.categorias.find((c) => c.id_categoria === Number(idCategoria));
   const [idSub, setIdSub] = useState(categoria?.subcategorias[0]?.id_subcategoria ?? "");
-  const [resultado, setResultado] = useState({ clave: null, filas: [] }); // lista y a qué selección pertenece
-  const [vuelta, setVuelta] = useState(0); // sube para volver a cargar después de eliminar
   const [mensaje, setMensaje] = useState(null); // { tipo: 'ok' | 'error', texto }
   const [borrando, setBorrando] = useState(null);
 
-  const url = `/api/v1/desarrollador/atractivos?id_destino=${idDestino}&id_subcategoria=${idSub}`;
-  const clave = `${url}#${vuelta}`;
-  const lugares = resultado.clave === clave ? resultado.filas : null; // null = cargando
-
-  useEffect(() => {
-    if (!idDestino || !idSub) return;
-    let vigente = true;
-    leer(url).then(
-      (filas) => vigente && setResultado({ clave, filas }),
-      (err) => {
-        if (!vigente) return;
-        setResultado({ clave, filas: [] });
-        setMensaje({ tipo: "error", texto: err.message });
-      }
-    );
-    return () => {
-      vigente = false;
-    };
-  }, [url, clave, idDestino, idSub]);
-
-  const cargar = useCallback(() => setVuelta((n) => n + 1), []);
+  // Cada sección que ya se vio aparece al instante al volver a elegirla
+  const lista = useLeer(idDestino && idSub ? `/api/v1/desarrollador/atractivos?id_destino=${idDestino}&id_subcategoria=${idSub}` : null);
+  const lugares = lista.error ? [] : lista.datos; // null = cargando
+  const cargar = lista.recargar;
 
   const cambiarCategoria = (id) => {
     setIdCategoria(id);

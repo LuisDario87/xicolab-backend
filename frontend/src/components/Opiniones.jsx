@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { enviar, leer, olvidar } from "../api";
+import { enCacheSesion, enviar, guardarEnCacheSesion, leer, olvidar } from "../api";
 import { API } from "../data/sitio";
 import { useSesion } from "../context/Sesion";
 
@@ -48,15 +48,16 @@ export function BotonOpiniones({ atractivo, destinoSlug }) {
 function VentanaOpiniones({ atractivo, destinoSlug, onClose }) {
   const { usuario } = useSesion();
   const { pathname } = useLocation();
-  const [datos, setDatos] = useState(null);
+  const url = `/api/v1/atractivos/${atractivo.id_atractivo}/opiniones`;
+  // Si ya se habían visto las opiniones de este lugar, aparecen al instante y se actualizan detrás
+  const [datos, setDatos] = useState(() => enCacheSesion(url));
   const [error, setError] = useState("");
-  const [calificacion, setCalificacion] = useState(0);
-  const [comentario, setComentario] = useState("");
+  const [calificacion, setCalificacion] = useState(() => enCacheSesion(url)?.mia?.calificacion || 0);
+  const [comentario, setComentario] = useState(() => enCacheSesion(url)?.mia?.comentario || "");
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState("");
   const [vuelta, setVuelta] = useState(0);
   const cerrarRef = useRef(null);
-  const url = `/api/v1/atractivos/${atractivo.id_atractivo}/opiniones`;
 
   useEffect(() => {
     cerrarRef.current?.focus();
@@ -69,6 +70,7 @@ function VentanaOpiniones({ atractivo, destinoSlug, onClose }) {
     let vigente = true;
     leer(url).then(
       (d) => {
+        guardarEnCacheSesion(url, d);
         if (!vigente) return;
         setDatos(d);
         setCalificacion(d.mia?.calificacion || 0);

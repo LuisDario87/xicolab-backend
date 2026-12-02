@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 // Caché en memoria: si dos páginas piden lo mismo seguido, solo se descarga una vez.
 // Dura 1 minuto: después se vuelve a pedir, para ver lugares nuevos sin recargar la app.
@@ -75,7 +75,50 @@ export function formularioLugar(datos, foto) {
   return fd;
 }
 
-// Lectura que necesita sesión (no se guarda en la caché en memoria)
+// ---------- Datos con sesión (paneles, opiniones) ----------
+// Se guardan en memoria mientras dura la sesión: al volver a abrir un panel o una ventana de opiniones
+// se muestra al instante lo último que se vio y se actualiza en segundo plano.
+const cacheSesion = new Map();
+export const enCacheSesion = (url) => cacheSesion.get(url) ?? null;
+export const guardarEnCacheSesion = (url, datos) => cacheSesion.set(url, datos);
+export const limpiarCacheSesion = () => cacheSesion.clear();
+
+// Descarga y guarda (por ejemplo, el catálogo justo después de iniciar sesión)
+export function precargar(url) {
+  return leer(url).then((d) => {
+    cacheSesion.set(url, d);
+    return d;
+  }).catch(() => null);
+}
+
+// Hook: { datos, error, cargando, recargar }. Muestra lo guardado y pide datos frescos.
+export function useLeer(url) {
+  const [estado, setEstado] = useState(() => ({ url, datos: enCacheSesion(url), error: null }));
+  const [vuelta, setVuelta] = useState(0);
+
+  useEffect(() => {
+    if (!url) return;
+    let vigente = true;
+    leer(url).then(
+      (datos) => {
+        cacheSesion.set(url, datos);
+        if (vigente) setEstado({ url, datos, error: null });
+      },
+      // Si falla pero ya hay algo que mostrar, se conserva
+      (error) => vigente && setEstado((prev) => (prev.url === url && prev.datos ? prev : { url, datos: enCacheSesion(url), error }))
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [url, vuelta]);
+
+  const recargar = useCallback(() => setVuelta((n) => n + 1), []);
+  const datos = estado.url === url ? estado.datos : enCacheSesion(url);
+  const error = estado.url === url && !datos ? estado.error : null;
+  return { datos, error, cargando: !datos && !error, recargar };
+}
+
+// Lectura que necesita sesión
 export async function leer(url) {
   const res = await fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" });
   const cuerpo = await res.json().catch(() => null);
