@@ -1,14 +1,21 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const cookieParser = require('cookie-parser');
 require('dotenv').config();
+const { leerSesion } = require('./auth');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// El túnel de VS Code reenvía desde localhost: así req.ip es la IP real del visitante
+// (importante para el límite de intentos de inicio de sesión)
+app.set('trust proxy', 'loopback');
+
 // Middlewares globales
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
+app.use(cookieParser());
 
 app.use(express.static(path.join(__dirname, '../public'), {
   maxAge: '1d', 
@@ -64,19 +71,39 @@ app.post('/api/v1/sync', (req, res) => {
   });
 });
 
-// API de contenido (lectura desde MySQL). Sin caché HTTP: el service worker de la PWA decide.
+// API (MySQL). Sin caché HTTP: el service worker de la PWA decide qué guardar.
 app.use('/api/v1', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-cache');
   next();
-}, require('./routes/contenido'));
+}, leerSesion);
+// Versión publicada de la PWA (nombre del bundle JS en public/index.html).
+// La app la compara con la que tiene cargada para ofrecer "Actualizar" cuando hay una nueva.
+app.get('/api/v1/version', (req, res) => {
+  require('fs').readFile(path.join(__dirname, '../public/index.html'), 'utf8', (err, html) => {
+    const m = !err && html.match(/\/assets\/(index-[\w-]+\.js)/);
+    res.json({ version: m ? m[1] : null });
+  });
+});
+app.use('/api/v1', require('./routes/contenido'));          // contenido público (lectura)
+app.use('/api/v1/auth', require('./routes/auth'));          // registro, login, logout, yo
+app.use('/api/v1', require('./routes/paneles'));            // desarrollador y prestador (con sesión)
+app.use('/api/v1', require('./routes/opiniones'));          // calificaciones y comentarios
 
 // Rutas de API inexistentes
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta de API no encontrada' }));
 
-// Errores de la API (por ejemplo, MySQL apagado)
+// Errores de la API
 app.use((err, req, res, next) => {
-  console.error('[API]', err.code || '', err.message);
   if (res.headersSent) return next(err);
+  // Errores esperados (datos inválidos, no encontrado): se muestran al usuario
+  if (err.status && err.status < 500) return res.status(err.status).json({ error: err.message });
+  // JSON mal formado
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Datos inválidos' });
+
+  console.error('[API]', err.code || '', err.message);
+  if (['ER_TABLEACCESS_DENIED_ERROR', 'ER_COLUMNACCESS_DENIED_ERROR'].includes(err.code)) {
+    console.error('[API] El usuario de MySQL de .env no tiene permiso para esta operación (revisa los GRANT).');
+  }
   const sinBase = ['ECONNREFUSED', 'ER_ACCESS_DENIED_ERROR', 'ER_BAD_DB_ERROR', 'PROTOCOL_CONNECTION_LOST'].includes(err.code);
   res.status(sinBase ? 503 : 500).json({ error: sinBase ? 'Base de datos no disponible' : 'Error interno del servidor' });
 });

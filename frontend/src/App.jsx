@@ -10,6 +10,12 @@ import PaginaEstado from "./pages/PaginaEstado";
 import PaginaDestino from "./pages/PaginaDestino";
 import Categoria from "./pages/Categoria";
 import Acerca from "./pages/Acerca";
+import Login from "./pages/Login";
+import PanelDesarrollador from "./pages/PanelDesarrollador";
+import PanelPrestador from "./pages/PanelPrestador";
+import RequiereRol from "./components/RequiereRol";
+import AvisoActualizacion from "./components/AvisoActualizacion";
+import { SesionProvider } from "./context/Sesion";
 
 function ScrollArriba() {
   const { pathname } = useLocation();
@@ -32,6 +38,7 @@ function NoEncontrado() {
 function App() {
   return (
     <PreferenciasProvider>
+      <SesionProvider>
       <BrowserRouter>
         <ScrollArriba />
         <Header />
@@ -44,11 +51,16 @@ function App() {
             <Route path="/destinos/:destino/:categoria" element={<Categoria />} />
             <Route path="/destinos/:destino/:categoria/:sub" element={<Categoria />} />
             <Route path="/acerca" element={<Acerca />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/desarrollador" element={<RequiereRol rol="desarrollador"><PanelDesarrollador /></RequiereRol>} />
+            <Route path="/prestador" element={<RequiereRol rol="prestador"><PanelPrestador /></RequiereRol>} />
             <Route path="*" element={<NoEncontrado />} />
           </Routes>
         </main>
         <Footer />
+        <AvisoActualizacion />
       </BrowserRouter>
+      </SesionProvider>
     </PreferenciasProvider>
   );
 }

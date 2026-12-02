@@ -1,4 +1,4 @@
-import { NavLink, Navigate, useParams } from "react-router-dom";
+import { Link, NavLink, Navigate, useParams } from "react-router-dom";
 import Atractivos from "../components/Atractivos";
 import { Cargando, ErrorCarga } from "../components/Estado";
 import { useApi } from "../api";
@@ -25,7 +25,12 @@ function Categoria() {
       <section className="hero hero-categoria" style={{ "--hero-img": `url(${cat.imagen_portada})` }}>
         <div className="hero-content">
           <h1>{cat.nombre}</h1>
-          <p className="hero-subtitulo">{destino.nombre_corto}</p>
+          <p className="hero-subtitulo">
+            <Link to={base} className="hero-subtitulo-enlace" title={`Volver a ${destino.nombre_corto}`}>
+              <span className="flecha" aria-hidden="true">‹</span>
+              {destino.nombre_corto}
+            </Link>
+          </p>
         </div>
         <nav className="subnav" aria-label={`Secciones de ${cat.nombre}`}>
           {cat.subcategorias.map((s) => (
@@ -54,6 +59,7 @@ function Categoria() {
           etiqueta={actual.nombre}
           accesibilidad={accesibilidad}
           destino={destino.nombre}
+          destinoSlug={destino.slug}
         />
       </div>
     </>

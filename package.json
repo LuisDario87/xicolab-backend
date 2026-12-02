@@ -5,16 +5,28 @@
   "main": "src/app.js",
   "scripts": {
     "start": "node src/app.js",
-    "dev": "nodemon src/app.js"
+    "dev": "nodemon src/app.js",
+    "crear-desarrollador": "node database/crear_desarrollador.js"
   },
-  "keywords": ["pwa", "xicotepec", "turismo-inclusivo", "express", "mysql"],
+  "keywords": [
+    "pwa",
+    "xicotepec",
+    "turismo-inclusivo",
+    "express",
+    "mysql"
+  ],
   "author": "Luis Darío Mendoza Morales",
   "license": "ISC",
   "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
-    "mysql2": "^3.9.7"
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.5.0",
+    "mysql2": "^3.9.7",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "nodemon": "^3.1.0"

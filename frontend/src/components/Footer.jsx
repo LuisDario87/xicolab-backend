@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import logo from "../assets/logo-footer.png";
 import RedesSociales from "./RedesSociales";
 
@@ -5,7 +6,9 @@ function Footer() {
   return (
     <footer className="footer">
       <div className="footer-content">
-        <img src={logo} alt="XplorA" className="footer-logo" />
+        <Link to="/" aria-label="XplorA, ir al inicio" className="footer-logo-enlace">
+          <img src={logo} alt="XplorA" className="footer-logo" />
+        </Link>
 
         <div className="footer-col">
           <h2>Información</h2>
@@ -18,7 +21,9 @@ function Footer() {
         </div>
 
         <div className="footer-col">
-          <h2>Promueve tu negocio</h2>
+          <h2>
+            <Link to="/login?registro=prestador" className="enlace-pie">Promueve tu negocio</Link>
+          </h2>
           <p>
             Si eres un prestador de servicios turísticos, descubre cómo atraer más clientes y destacar en nuestra
             plataforma.

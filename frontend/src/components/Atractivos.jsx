@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { mapsUrl } from "../data/sitio";
 import ModalTelefono from "./ModalTelefono";
+import { BotonOpiniones } from "./Opiniones";
 
 const IconoPin = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z" /></svg>
@@ -38,18 +39,25 @@ function Caja({ titulo, children, icono }) {
 }
 
 // Plantilla "tarjeta": restaurantes, cafeterías, hospedaje, transporte...
-function Tarjeta({ a, accesibilidad, destino, onLlamar }) {
+// Con al menos 3 opiniones se muestra el promedio real; si no, la calificación del equipo (la del diseño)
+const MIN_OPINIONES = 3;
+const estrellasDe = (a) =>
+  a.opiniones?.total >= MIN_OPINIONES ? Math.round(a.opiniones.promedio) : a.calificacion;
+
+function Tarjeta({ a, accesibilidad, destino, destinoSlug, onLlamar }) {
+  const estrellas = estrellasDe(a);
   return (
     <article className="establecimiento">
       <div className="est-imagen">
-        {a.imagenes[0] && <Foto img={a.imagenes[0]} />}
-        {a.calificacion != null && <Estrellas valor={a.calificacion} />}
+        {a.imagenes[0] ? <Foto img={a.imagenes[0]} /> : <div className="sin-foto">Foto próximamente</div>}
+        {estrellas != null && <Estrellas valor={estrellas} />}
       </div>
       <div className="est-texto">
         <h3>{a.nombre}</h3>
         <p className="pre">{a.descripcion}</p>
         {a.ubicacion && <p className="est-dato"><strong>Ubicación:</strong> {a.ubicacion}</p>}
         {a.horarios && <p className="est-dato"><strong>Horario:</strong> {a.horarios}</p>}
+        <BotonOpiniones atractivo={a} destinoSlug={destinoSlug} />
         <div className="est-pie">
           {a.accesibilidad.length > 0 && (
             <ul className="acc-iconos" aria-label="Accesibilidad">
@@ -80,11 +88,12 @@ function Tarjeta({ a, accesibilidad, destino, onLlamar }) {
 }
 
 // Plantilla "lugar": cascadas, senderos, rutas
-function Lugar({ a, destino }) {
+function Lugar({ a, destino, destinoSlug }) {
   return (
     <article className="lugar">
       <h3>{a.nombre}</h3>
       <p className="lugar-desc">{a.descripcion}</p>
+      <p className="centrado"><BotonOpiniones atractivo={a} destinoSlug={destinoSlug} /></p>
       <div className="lugar-imagenes">
         {a.imagenes.map((img) => (
           <Foto key={img.url} img={img} />
@@ -107,10 +116,11 @@ function Lugar({ a, destino }) {
 }
 
 // Columna de la plantilla "ficha"
-function ColumnaFicha({ a, conTitulo = true, campos }) {
+function ColumnaFicha({ a, conTitulo = true, campos, destinoSlug }) {
   return (
     <div className="duo-col">
       {conTitulo && <h3>{a.nombre}</h3>}
+      <p className="centrado"><BotonOpiniones atractivo={a} destinoSlug={destinoSlug} /></p>
       {a.imagenes.slice(0, 1).map((img) => (
         <Foto key={img.url} img={img} />
       ))}
@@ -130,7 +140,7 @@ const camposCompletos = (a) => [
 
 // Plantilla "ficha": cultura, festividades. Dos atractivos por recuadro;
 // si un atractivo tiene 2 fotos ocupa el recuadro completo.
-function Fichas({ atractivos, etiqueta }) {
+function Fichas({ atractivos, etiqueta, destinoSlug }) {
   const grupos = [];
   for (const a of atractivos) {
     const ultimo = grupos[grupos.length - 1];
@@ -152,6 +162,7 @@ function Fichas({ atractivos, etiqueta }) {
           {unico ? (
             <>
               <h3 className="duo-titulo-unico">{a.nombre}</h3>
+              <p className="centrado"><BotonOpiniones atractivo={a} destinoSlug={destinoSlug} /></p>
               <div className="duo-cols">
                 <div className="duo-col">
                   <Foto img={a.imagenes[0]} />
@@ -168,7 +179,7 @@ function Fichas({ atractivos, etiqueta }) {
           ) : (
             <div className="duo-cols">
               {g.map((x) => (
-                <ColumnaFicha key={x.id_atractivo} a={x} campos={camposCompletos(x)} />
+                <ColumnaFicha key={x.id_atractivo} a={x} campos={camposCompletos(x)} destinoSlug={destinoSlug} />
               ))}
             </div>
           )}
@@ -178,20 +189,20 @@ function Fichas({ atractivos, etiqueta }) {
   });
 }
 
-function Atractivos({ plantilla, atractivos, etiqueta, accesibilidad, destino }) {
+function Atractivos({ plantilla, atractivos, etiqueta, accesibilidad, destino, destinoSlug }) {
   const [llamar, setLlamar] = useState(null);
 
   let contenido;
   if (plantilla === "ficha") {
-    contenido = <Fichas atractivos={atractivos} etiqueta={etiqueta} />;
+    contenido = <Fichas atractivos={atractivos} etiqueta={etiqueta} destinoSlug={destinoSlug} />;
   } else {
     contenido = atractivos.map((a) => (
       <div key={a.id_atractivo}>
         {a.encabezado && <h2 className="titulo-seccion">{a.encabezado}</h2>}
         {plantilla === "lugar" ? (
-          <Lugar a={a} destino={destino} />
+          <Lugar a={a} destino={destino} destinoSlug={destinoSlug} />
         ) : (
-          <Tarjeta a={a} accesibilidad={accesibilidad} destino={destino} onLlamar={setLlamar} />
+          <Tarjeta a={a} accesibilidad={accesibilidad} destino={destino} destinoSlug={destinoSlug} onLlamar={setLlamar} />
         )}
       </div>
     ));

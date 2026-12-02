@@ -1,0 +1,87 @@
+/**
+ * Sesiones y roles.
+ * - La sesión es un token JWT firmado, guardado en una cookie httpOnly (JavaScript no la puede leer).
+ * - Las contraseñas se cifran con bcrypt.
+ */
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+
+const COOKIE = 'xplora_sesion';
+const DURACION_DIAS = 7;
+
+let SECRETO = process.env.JWT_SECRET;
+if (!SECRETO || SECRETO.length < 32) {
+  SECRETO = crypto.randomBytes(48).toString('hex');
+  console.warn('[Auth] JWT_SECRET no está en .env: se usará uno temporal (las sesiones se cerrarán al reiniciar el servidor).');
+}
+
+const cifrar = (password) => bcrypt.hash(password, 12);
+const comparar = (password, hash) => bcrypt.compare(password, hash);
+
+function iniciarSesion(res, usuario) {
+  const token = jwt.sign({ id: usuario.id_usuario, rol: usuario.rol }, SECRETO, { expiresIn: `${DURACION_DIAS}d` });
+  res.cookie(COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: DURACION_DIAS * 24 * 60 * 60 * 1000,
+    path: '/',
+  });
+}
+
+function cerrarSesion(res) {
+  res.clearCookie(COOKIE, { path: '/' });
+}
+
+// Lee la sesión (si existe) y la deja en req.sesion = { id, rol }
+function leerSesion(req, res, next) {
+  const token = req.cookies?.[COOKIE];
+  if (token) {
+    try {
+      const datos = jwt.verify(token, SECRETO);
+      req.sesion = { id: datos.id, rol: datos.rol };
+    } catch {
+      cerrarSesion(res); // token vencido o alterado
+    }
+  }
+  next();
+}
+
+// Exige sesión iniciada y, opcionalmente, uno de los roles indicados.
+// El rol se vuelve a leer de la base: si a alguien le quitan el permiso, aplica de inmediato.
+const requiere = (...roles) => async (req, res, next) => {
+  try {
+    if (!req.sesion) return res.status(401).json({ error: 'Inicia sesión para continuar' });
+    const pool = require('./db');
+    const [[u]] = await pool.query('SELECT id_usuario, nombre, rol, activo FROM usuarios WHERE id_usuario = ?', [req.sesion.id]);
+    if (!u || !u.activo) {
+      cerrarSesion(res);
+      return res.status(401).json({ error: 'Inicia sesión para continuar' });
+    }
+    req.usuario = u;
+    if (roles.length && !roles.includes(u.rol)) return res.status(403).json({ error: 'No tienes permiso para esta sección' });
+    next();
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Límite sencillo de intentos de inicio de sesión por IP (evita adivinar contraseñas)
+const intentos = new Map();
+const MAX_INTENTOS = 8;
+const VENTANA_MS = 15 * 60 * 1000;
+function limitarIntentos(req, res, next) {
+  const ip = req.ip;
+  const ahora = Date.now();
+  const r = intentos.get(ip);
+  if (r && r.hasta > ahora && r.cuenta >= MAX_INTENTOS) {
+    return res.status(429).json({ error: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.' });
+  }
+  if (!r || r.hasta <= ahora) intentos.set(ip, { cuenta: 0, hasta: ahora + VENTANA_MS });
+  req.registrarFallo = () => intentos.get(ip).cuenta++;
+  req.limpiarIntentos = () => intentos.delete(ip);
+  next();
+}
+
+module.exports = { cifrar, comparar, iniciarSesion, cerrarSesion, leerSesion, requiere, limitarIntentos };
