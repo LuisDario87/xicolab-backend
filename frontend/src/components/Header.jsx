@@ -8,6 +8,7 @@ import accesibilidad from "../assets/accesibilidad.png";
 import { usePreferencias } from "../context/Preferencias";
 import MenuOverlay from "./MenuOverlay";
 import PanelAccesibilidad from "./PanelAccesibilidad";
+import MenuUsuario from "./MenuUsuario";
 
 function Header() {
   const { prefs, set, oscuro, leyendo, leerPagina, detenerLectura } = usePreferencias();
@@ -67,9 +68,7 @@ function Header() {
             <span className="sr-only">Opciones de accesibilidad</span>
           </button>
 
-          <button className="user-button" type="button" title="Próximamente">
-            Usuario
-          </button>
+          <MenuUsuario />
 
           <button
             className={`theme-switch ${oscuro ? "on" : ""}`}

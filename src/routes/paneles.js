@@ -1,0 +1,235 @@
+/**
+ * Rutas con sesión: catálogo para formularios, panel de desarrollador y panel de prestador.
+ *   GET  /api/v1/catalogo                         -> destinos, categorías/subcategorías y tipos de accesibilidad
+ *   POST /api/v1/desarrollador/atractivos         -> agrega un lugar (se publica de inmediato)
+ *   GET  /api/v1/desarrollador/propuestas         -> propuestas de prestadores
+ *   POST /api/v1/desarrollador/propuestas/:id/aprobar   -> crea el lugar a partir de la propuesta
+ *   POST /api/v1/desarrollador/propuestas/:id/rechazar  { comentario? }
+ *   GET  /api/v1/prestador/propuestas             -> mis propuestas
+ *   POST /api/v1/prestador/propuestas             -> enviar una propuesta
+ */
+const express = require('express');
+const pool = require('../db');
+const { requiere } = require('../auth');
+const v = require('../validar');
+
+const router = express.Router();
+const conErrores = (fn) => (req, res, next) => fn(req, res, next).catch(next);
+
+// ---------- catálogo (para llenar los formularios) ----------
+router.get(
+  '/catalogo',
+  requiere('desarrollador', 'prestador'),
+  conErrores(async (req, res) => {
+    const [[destinos], [categorias], [subcategorias], [tipos]] = await Promise.all([
+      pool.query(
+        `SELECT d.id_destino, d.nombre, d.slug, d.tiene_portal, e.nombre AS estado
+           FROM destinos d JOIN estados e ON e.id_estado = d.id_estado ORDER BY e.nombre, d.nombre`
+      ),
+      pool.query('SELECT id_categoria, nombre, slug, plantilla FROM categorias ORDER BY orden'),
+      pool.query('SELECT id_subcategoria, id_categoria, nombre, slug FROM subcategorias ORDER BY id_categoria, orden'),
+      pool.query('SELECT clave, nombre, icono FROM tipos_accesibilidad ORDER BY id_tipo'),
+    ]);
+    res.json({
+      destinos: destinos.map((d) => ({ ...d, tiene_portal: d.tiene_portal === 1 })),
+      categorias: categorias.map((c) => ({ ...c, subcategorias: subcategorias.filter((s) => s.id_categoria === c.id_categoria) })),
+      accesibilidad: tipos,
+    });
+  })
+);
+
+// ---------- validación común de un lugar ----------
+async function validarLugar(body, { soloNegocios = false } = {}) {
+  const id_destino = v.entero(body.id_destino);
+  const id_subcategoria = v.entero(body.id_subcategoria);
+  if (!id_destino) throw new v.ErrorDatos('Elige el destino.');
+  if (!id_subcategoria) throw new v.ErrorDatos('Elige la sección.');
+
+  const [[sub]] = await pool.query(
+    `SELECT s.id_subcategoria, c.plantilla FROM subcategorias s JOIN categorias c ON c.id_categoria = s.id_categoria WHERE s.id_subcategoria = ?`,
+    [id_subcategoria]
+  );
+  const [[dest]] = await pool.query('SELECT id_destino FROM destinos WHERE id_destino = ?', [id_destino]);
+  if (!sub || !dest) throw new v.ErrorDatos('El destino o la sección no existen.');
+  if (soloNegocios && sub.plantilla !== 'tarjeta') throw new v.ErrorDatos('Los prestadores solo pueden proponer negocios (Gastronomía o Servicios Turísticos).');
+
+  const nombre = v.texto(body.nombre, { min: 2, max: 150 });
+  const descripcion = v.texto(body.descripcion, { min: 10, max: 5000 });
+  if (!nombre) throw new v.ErrorDatos('Escribe el nombre (de 2 a 150 caracteres).');
+  if (!descripcion) throw new v.ErrorDatos('Escribe una descripción (mínimo 10 caracteres).');
+  const telefono = v.telefono(body.telefono);
+  if (telefono === undefined) throw new v.ErrorDatos('El teléfono solo puede tener números, espacios, paréntesis o guiones.');
+
+  const [tipos] = await pool.query('SELECT clave FROM tipos_accesibilidad');
+  const validas = new Set(tipos.map((t) => t.clave));
+  const accesibilidad = Array.isArray(body.accesibilidad) ? [...new Set(body.accesibilidad.filter((a) => validas.has(a)))] : [];
+
+  let calificacion = null;
+  if (body.calificacion !== undefined && body.calificacion !== null && body.calificacion !== '') {
+    calificacion = Number(body.calificacion);
+    if (!Number.isInteger(calificacion) || calificacion < 0 || calificacion > 5) throw new v.ErrorDatos('La calificación va de 0 a 5 estrellas.');
+  }
+
+  return {
+    id_destino,
+    id_subcategoria,
+    plantilla: sub.plantilla,
+    nombre,
+    descripcion,
+    ubicacion: v.opcional(body.ubicacion),
+    horarios: v.opcional(body.horarios),
+    telefono,
+    calificacion,
+    fecha_evento: v.opcional(body.fecha_evento, 150),
+    tipo_camino: v.opcional(body.tipo_camino, 5000),
+    recomendaciones: v.opcional(body.recomendaciones, 5000),
+    actividades: v.opcional(body.actividades, 5000),
+    accesibilidad,
+  };
+}
+
+// Crea un atractivo (y su accesibilidad) dentro de una transacción
+async function crearAtractivo(con, d, idUsuario) {
+  const [[{ siguiente }]] = await con.query(
+    'SELECT COALESCE(MAX(orden), 0) + 1 AS siguiente FROM atractivos WHERE id_destino = ? AND id_subcategoria = ?',
+    [d.id_destino, d.id_subcategoria]
+  );
+  const [r] = await con.query(
+    `INSERT INTO atractivos (id_destino, id_subcategoria, nombre, descripcion, ubicacion, horarios, telefono, calificacion,
+                             fecha_evento, tipo_camino, recomendaciones, actividades, orden, creado_por)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [d.id_destino, d.id_subcategoria, d.nombre, d.descripcion, d.ubicacion, d.horarios, d.telefono, d.calificacion,
+      d.fecha_evento, d.tipo_camino, d.recomendaciones, d.actividades, siguiente, idUsuario]
+  );
+  if (d.accesibilidad.length) {
+    await con.query(
+      'INSERT INTO atractivo_accesibilidad (id_atractivo, id_tipo) SELECT ?, id_tipo FROM tipos_accesibilidad WHERE clave IN (?)',
+      [r.insertId, d.accesibilidad]
+    );
+  }
+  return r.insertId;
+}
+
+async function enTransaccion(fn) {
+  const con = await pool.getConnection();
+  try {
+    await con.beginTransaction();
+    const resultado = await fn(con);
+    await con.commit();
+    return resultado;
+  } catch (err) {
+    await con.rollback();
+    throw err;
+  } finally {
+    con.release();
+  }
+}
+
+const duplicado = (err) => {
+  if (err.code === 'ER_DUP_ENTRY') throw new v.ErrorDatos('Ya existe un lugar con ese nombre en esa sección de ese destino.');
+  throw err;
+};
+
+// ---------- desarrollador ----------
+router.post(
+  '/desarrollador/atractivos',
+  requiere('desarrollador'),
+  conErrores(async (req, res) => {
+    const datos = await validarLugar(req.body);
+    const id = await enTransaccion((con) => crearAtractivo(con, datos, req.usuario.id_usuario)).catch(duplicado);
+    res.status(201).json({ id_atractivo: id });
+  })
+);
+
+router.get(
+  '/desarrollador/propuestas',
+  requiere('desarrollador'),
+  conErrores(async (req, res) => {
+    const [filas] = await pool.query(
+      `SELECT p.*, u.nombre AS prestador, u.email AS prestador_email, d.nombre AS destino, s.nombre AS seccion, c.nombre AS categoria
+         FROM propuestas p
+         JOIN usuarios u ON u.id_usuario = p.id_usuario
+         JOIN destinos d ON d.id_destino = p.id_destino
+         JOIN subcategorias s ON s.id_subcategoria = p.id_subcategoria
+         JOIN categorias c ON c.id_categoria = s.id_categoria
+        ORDER BY p.estado = 'pendiente' DESC, p.fecha_creacion DESC`
+    );
+    res.json(filas.map((p) => ({ ...p, accesibilidad: p.accesibilidad ? p.accesibilidad.split(',') : [] })));
+  })
+);
+
+router.post(
+  '/desarrollador/propuestas/:id/aprobar',
+  requiere('desarrollador'),
+  conErrores(async (req, res) => {
+    const id = v.entero(req.params.id);
+    const resultado = await enTransaccion(async (con) => {
+      const [[p]] = await con.query('SELECT * FROM propuestas WHERE id_propuesta = ? FOR UPDATE', [id]);
+      if (!p) throw Object.assign(new Error('Propuesta no encontrada'), { status: 404 });
+      if (p.estado !== 'pendiente') throw new v.ErrorDatos('Esta propuesta ya fue revisada.');
+      const datos = await validarLugar({ ...p, accesibilidad: p.accesibilidad ? p.accesibilidad.split(',') : [] });
+      const idAtractivo = await crearAtractivo(con, datos, req.usuario.id_usuario);
+      await con.query(
+        `UPDATE propuestas SET estado = 'aprobada', id_atractivo = ?, revisado_por = ?, fecha_revision = NOW(), comentario = ? WHERE id_propuesta = ?`,
+        [idAtractivo, req.usuario.id_usuario, v.opcional(req.body.comentario), id]
+      );
+      return { id_atractivo: idAtractivo };
+    }).catch(duplicado);
+    res.json(resultado);
+  })
+);
+
+router.post(
+  '/desarrollador/propuestas/:id/rechazar',
+  requiere('desarrollador'),
+  conErrores(async (req, res) => {
+    const id = v.entero(req.params.id);
+    const [r] = await pool.query(
+      `UPDATE propuestas SET estado = 'rechazada', revisado_por = ?, fecha_revision = NOW(), comentario = ?
+        WHERE id_propuesta = ? AND estado = 'pendiente'`,
+      [req.usuario.id_usuario, v.opcional(req.body.comentario), id]
+    );
+    if (!r.affectedRows) throw new v.ErrorDatos('La propuesta no existe o ya fue revisada.');
+    res.json({ ok: true });
+  })
+);
+
+// ---------- prestador ----------
+router.get(
+  '/prestador/propuestas',
+  requiere('prestador'),
+  conErrores(async (req, res) => {
+    const [filas] = await pool.query(
+      `SELECT p.id_propuesta, p.nombre, p.estado, p.comentario, p.fecha_creacion, p.fecha_revision,
+              d.nombre AS destino, d.slug AS destino_slug, s.nombre AS seccion
+         FROM propuestas p
+         JOIN destinos d ON d.id_destino = p.id_destino
+         JOIN subcategorias s ON s.id_subcategoria = p.id_subcategoria
+        WHERE p.id_usuario = ? ORDER BY p.fecha_creacion DESC`,
+      [req.usuario.id_usuario]
+    );
+    res.json(filas);
+  })
+);
+
+router.post(
+  '/prestador/propuestas',
+  requiere('prestador'),
+  conErrores(async (req, res) => {
+    const d = await validarLugar(req.body, { soloNegocios: true });
+    const [[{ pendientes }]] = await pool.query(
+      "SELECT COUNT(*) AS pendientes FROM propuestas WHERE id_usuario = ? AND estado = 'pendiente'",
+      [req.usuario.id_usuario]
+    );
+    if (pendientes >= 5) throw new v.ErrorDatos('Ya tienes 5 propuestas en revisión. Espera a que el equipo las revise.');
+    const [r] = await pool.query(
+      `INSERT INTO propuestas (id_usuario, id_destino, id_subcategoria, nombre, descripcion, ubicacion, horarios, telefono, accesibilidad)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [req.usuario.id_usuario, d.id_destino, d.id_subcategoria, d.nombre, d.descripcion, d.ubicacion, d.horarios, d.telefono,
+        d.accesibilidad.join(',') || null]
+    );
+    res.status(201).json({ id_propuesta: r.insertId });
+  })
+);
+
+module.exports = router;

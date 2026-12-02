@@ -21,7 +21,9 @@ function Footer() {
         </div>
 
         <div className="footer-col">
-          <h2>Promueve tu negocio</h2>
+          <h2>
+            <Link to="/login?registro=prestador" className="enlace-pie">Promueve tu negocio</Link>
+          </h2>
           <p>
             Si eres un prestador de servicios turísticos, descubre cómo atraer más clientes y destacar en nuestra
             plataforma.
