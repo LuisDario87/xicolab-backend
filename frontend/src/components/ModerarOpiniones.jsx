@@ -3,15 +3,15 @@ import { enviar, olvidar, useLeer } from "../api";
 
 const fecha = (f) => new Date(f).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
 
-// Pestaña del panel de desarrollador: ver las últimas opiniones y ocultar/mostrar las que no cumplan las reglas
+// Pestaña del panel de administrador: ver las últimas opiniones y ocultar/mostrar las que no cumplan las reglas
 function ModerarOpiniones() {
-  const lista = useLeer("/api/v1/desarrollador/opiniones"); // al instante si ya se había abierto
+  const lista = useLeer("/api/v1/administrador/opiniones"); // al instante si ya se había abierto
   const [error, setError] = useState("");
   const opiniones = lista.error ? [] : lista.datos;
 
   const cambiar = async (o) => {
     try {
-      await enviar(`/api/v1/desarrollador/opiniones/${o.id_opinion}/${o.visible ? "ocultar" : "mostrar"}`);
+      await enviar(`/api/v1/administrador/opiniones/${o.id_opinion}/${o.visible ? "ocultar" : "mostrar"}`);
       olvidar(); // los promedios públicos cambian
       lista.recargar();
     } catch (err) {

@@ -24,9 +24,9 @@ const recordar = (u) => {
 
 // Al iniciar sesión, los paneles descargan de una vez lo que van a necesitar
 const precargarPara = (rol) => {
-  if (rol === "desarrollador") {
+  if (rol === "administrador") {
     precargar("/api/v1/catalogo");
-    precargar("/api/v1/desarrollador/propuestas");
+    precargar("/api/v1/administrador/propuestas");
   } else if (rol === "prestador") {
     precargar("/api/v1/catalogo");
     precargar("/api/v1/prestador/propuestas");
@@ -78,10 +78,10 @@ export const useSesion = () => useContext(SesionCtx);
 
 // A dónde lleva cada rol después de iniciar sesión
 // eslint-disable-next-line react-refresh/only-export-components
-export const inicioPorRol = (rol) => (rol === "desarrollador" ? "/desarrollador" : rol === "prestador" ? "/prestador" : "/");
+export const inicioPorRol = (rol) => (rol === "administrador" ? "/administrador" : rol === "prestador" ? "/prestador" : "/");
 
 // Páginas que solo puede abrir un rol
-const SOLO_PARA = { "/desarrollador": "desarrollador", "/prestador": "prestador" };
+const SOLO_PARA = { "/administrador": "administrador", "/prestador": "prestador" };
 
 // A dónde ir después de iniciar sesión: la página que se intentaba abrir, solo si ese rol puede verla
 // eslint-disable-next-line react-refresh/only-export-components

@@ -3,8 +3,8 @@
  *   GET    /api/v1/atractivos/:id/opiniones        -> público: resumen y opiniones visibles (+ "mia" si hay sesión)
  *   PUT    /api/v1/atractivos/:id/mi-opinion       { calificacion 1-5, comentario? }  -> crea o actualiza la mía
  *   DELETE /api/v1/atractivos/:id/mi-opinion       -> borra la mía
- *   GET    /api/v1/desarrollador/opiniones         -> últimas opiniones (moderación)
- *   POST   /api/v1/desarrollador/opiniones/:id/ocultar | /mostrar
+ *   GET    /api/v1/administrador/opiniones         -> últimas opiniones (moderación)
+ *   POST   /api/v1/administrador/opiniones/:id/ocultar | /mostrar
  */
 const express = require('express');
 const pool = require('../db');
@@ -91,10 +91,10 @@ router.delete(
   })
 );
 
-// ---------- moderación (desarrollador) ----------
+// ---------- moderación (administrador) ----------
 router.get(
-  '/desarrollador/opiniones',
-  requiere('desarrollador'),
+  '/administrador/opiniones',
+  requiere('administrador'),
   conErrores(async (req, res) => {
     const [filas] = await pool.query(
       `SELECT o.id_opinion, o.calificacion, o.comentario, o.visible, o.fecha_actualizacion,
@@ -111,8 +111,8 @@ router.get(
 
 for (const [accion, visible] of [['ocultar', false], ['mostrar', true]]) {
   router.post(
-    `/desarrollador/opiniones/:id/${accion}`,
-    requiere('desarrollador'),
+    `/administrador/opiniones/:id/${accion}`,
+    requiere('administrador'),
     conErrores(async (req, res) => {
       const [r] = await pool.query('UPDATE opiniones SET visible = ?, fecha_actualizacion = fecha_actualizacion WHERE id_opinion = ?', [visible, v.entero(req.params.id)]);
       if (!r.affectedRows) throw Object.assign(new Error('Esa opinión no existe.'), { status: 404 });

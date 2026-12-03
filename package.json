@@ -4,9 +4,11 @@
   "description": "API REST y Backend PWA para Turismo Inclusivo en Xicotepec - Equipo XicoLab",
   "main": "src/app.js",
   "scripts": {
+    "prestart": "node scripts/compilar_frontend.js",
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
-    "crear-desarrollador": "node database/crear_desarrollador.js"
+    "crear-administrador": "node database/crear_administrador.js",
+    "crear-desarrollador": "node database/crear_administrador.js"
   },
   "keywords": [
     "pwa",

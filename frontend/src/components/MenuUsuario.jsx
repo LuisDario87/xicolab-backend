@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSesion } from "../context/Sesion";
 
-const ROL = { usuario: "Usuario", prestador: "Prestador de servicios", desarrollador: "Desarrollador" };
+const ROL = { usuario: "Usuario", prestador: "Prestador de servicios", administrador: "Administrador" };
 
 // Botón "Usuario" del encabezado: lleva al login o, con sesión, abre un menú según el rol
 function MenuUsuario() {
@@ -51,9 +51,9 @@ function MenuUsuario() {
             <strong>{usuario.nombre}</strong>
             <span>{ROL[usuario.rol]}</span>
           </p>
-          {usuario.rol === "desarrollador" && (
-            <Link role="menuitem" to="/desarrollador" className="boton-rol desarrollador" onClick={() => setAbierto(false)}>
-              🛠️ Panel de desarrollador
+          {usuario.rol === "administrador" && (
+            <Link role="menuitem" to="/administrador" className="boton-rol administrador" onClick={() => setAbierto(false)}>
+              🛠️ Panel de administrador
             </Link>
           )}
           {usuario.rol === "prestador" && (

@@ -6,7 +6,7 @@
 -- Principio: la app solo puede hacer lo que necesita.
 --   - Leer todo el contenido (SELECT)
 --   - Crear cuentas, iniciar sesión y guardar propuestas
---   - Agregar y eliminar lugares (desarrollador) y aprobar propuestas
+--   - Agregar y eliminar lugares (administrador) y aprobar propuestas
 -- Solo puede borrar lugares (y sus fotos/accesibilidad); no puede cambiar la estructura de las tablas.
 -- ======================================================================
 
@@ -21,13 +21,24 @@ GRANT INSERT ON xicolab_db.atractivos              TO 'xplora_app'@'localhost';
 GRANT INSERT ON xicolab_db.atractivo_accesibilidad TO 'xplora_app'@'localhost';
 GRANT INSERT ON xicolab_db.imagenes_atractivo      TO 'xplora_app'@'localhost';  -- fotos subidas desde el panel
 
--- Eliminar lugares desde el panel de desarrollador (con sus fotos y su accesibilidad)
+-- Eliminar lugares desde el panel de administrador (con sus fotos y su accesibilidad)
 GRANT DELETE ON xicolab_db.atractivos              TO 'xplora_app'@'localhost';
 GRANT DELETE ON xicolab_db.imagenes_atractivo      TO 'xplora_app'@'localhost';
 GRANT DELETE ON xicolab_db.atractivo_accesibilidad TO 'xplora_app'@'localhost';
 
--- Opiniones: el usuario publica, edita y borra la suya; el desarrollador oculta/muestra (migración 005)
+-- Opiniones: el usuario publica, edita y borra la suya; el administrador oculta/muestra (migración 005)
 GRANT INSERT, UPDATE, DELETE ON xicolab_db.opiniones TO 'xplora_app'@'localhost';
+
+-- Estados y categorías (con sus secciones): crear, editar y eliminar desde el panel de administrador
+GRANT INSERT, UPDATE, DELETE ON xicolab_db.estados       TO 'xplora_app'@'localhost';
+GRANT INSERT, UPDATE, DELETE ON xicolab_db.categorias    TO 'xplora_app'@'localhost';
+GRANT INSERT, UPDATE, DELETE ON xicolab_db.subcategorias TO 'xplora_app'@'localhost';
+-- Pueblos (destinos) de cada estado: crear, editar y eliminar
+GRANT INSERT, UPDATE, DELETE ON xicolab_db.destinos      TO 'xplora_app'@'localhost';
+-- Al quitar una sección o categoría vacía se borran también sus textos y galerías por destino
+GRANT DELETE ON xicolab_db.destino_categoria     TO 'xplora_app'@'localhost';
+GRANT DELETE ON xicolab_db.destino_subcategoria  TO 'xplora_app'@'localhost';
+GRANT DELETE ON xicolab_db.imagenes_subcategoria TO 'xplora_app'@'localhost';
 
 FLUSH PRIVILEGES;
 

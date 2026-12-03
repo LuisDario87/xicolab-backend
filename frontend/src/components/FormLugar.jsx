@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 const MAX_MB = 8;
 
 /**
- * Formulario de un lugar. Lo usan el desarrollador (cualquier sección, con calificación y foto)
+ * Formulario de un lugar. Lo usan el administrador (cualquier sección, con calificación y foto)
  * y el prestador (solo negocios: secciones de plantilla "tarjeta").
  * Muestra los campos que corresponden a la plantilla de la categoría elegida.
  * onEnviar(datos, foto) recibe foto = { archivo, nombre } o null.

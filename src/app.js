@@ -86,8 +86,9 @@ app.get('/api/v1/version', (req, res) => {
 });
 app.use('/api/v1', require('./routes/contenido'));          // contenido público (lectura)
 app.use('/api/v1/auth', require('./routes/auth'));          // registro, login, logout, yo
-app.use('/api/v1', require('./routes/paneles'));            // desarrollador y prestador (con sesión)
+app.use('/api/v1', require('./routes/paneles'));            // administrador y prestador (con sesión)
 app.use('/api/v1', require('./routes/opiniones'));          // calificaciones y comentarios
+app.use('/api/v1', require('./routes/catalogo_admin'));     // administrador: estados y categorías
 
 // Rutas de API inexistentes
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta de API no encontrada' }));

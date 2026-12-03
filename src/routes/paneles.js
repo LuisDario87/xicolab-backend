@@ -1,15 +1,15 @@
 /**
- * Rutas con sesión: catálogo para formularios, panel de desarrollador y panel de prestador.
+ * Rutas con sesión: catálogo para formularios, panel de administrador y panel de prestador.
  *   GET  /api/v1/catalogo                         -> destinos, categorías/subcategorías y tipos de accesibilidad
- *   POST /api/v1/desarrollador/atractivos         -> agrega un lugar con foto opcional (multipart; se publica de inmediato)
- *   GET  /api/v1/desarrollador/atractivos?id_destino&id_subcategoria -> lugares de una sección
- *   DELETE /api/v1/desarrollador/atractivos/:id   -> elimina un lugar (y sus fotos subidas)
- *   GET  /api/v1/desarrollador/propuestas         -> propuestas de prestadores
- *   POST /api/v1/desarrollador/propuestas/:id/aprobar   -> crea el lugar a partir de la propuesta
- *   POST /api/v1/desarrollador/propuestas/:id/rechazar  { comentario? }
+ *   POST /api/v1/administrador/atractivos         -> agrega un lugar con foto opcional (multipart; se publica de inmediato)
+ *   GET  /api/v1/administrador/atractivos?id_destino&id_subcategoria -> lugares de una sección
+ *   DELETE /api/v1/administrador/atractivos/:id   -> elimina un lugar (y sus fotos subidas)
+ *   GET  /api/v1/administrador/propuestas         -> propuestas de prestadores
+ *   POST /api/v1/administrador/propuestas/:id/aprobar   -> crea el lugar a partir de la propuesta
+ *   POST /api/v1/administrador/propuestas/:id/rechazar  { comentario? }
  *   GET  /api/v1/prestador/propuestas             -> mis propuestas
  *   POST /api/v1/prestador/propuestas             -> enviar una propuesta (multipart, foto opcional en carpeta privada)
- *   GET  /api/v1/propuestas/:id/imagen            -> foto privada (desarrollador o el prestador dueño)
+ *   GET  /api/v1/propuestas/:id/imagen            -> foto privada (administrador o el prestador dueño)
  */
 const path = require('path');
 const express = require('express');
@@ -24,7 +24,7 @@ const conErrores = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 // ---------- catálogo (para llenar los formularios) ----------
 router.get(
   '/catalogo',
-  requiere('desarrollador', 'prestador'),
+  requiere('administrador', 'prestador'),
   conErrores(async (req, res) => {
     const [[destinos], [categorias], [subcategorias], [tipos]] = await Promise.all([
       pool.query(
@@ -135,11 +135,11 @@ const duplicado = (err) => {
   throw err;
 };
 
-// ---------- desarrollador ----------
+// ---------- administrador ----------
 // Recibe un formulario multipart: los campos del lugar + (opcional) "imagen" y "nombre_imagen"
 router.post(
-  '/desarrollador/atractivos',
-  requiere('desarrollador'),
+  '/administrador/atractivos',
+  requiere('administrador'),
   recibirImagen,
   conErrores(async (req, res) => {
     const body = { ...req.body };
@@ -177,8 +177,8 @@ router.post(
 
 // Lugares de una sección de un destino (para el apartado "Eliminar lugares")
 router.get(
-  '/desarrollador/atractivos',
-  requiere('desarrollador'),
+  '/administrador/atractivos',
+  requiere('administrador'),
   conErrores(async (req, res) => {
     const idDestino = v.entero(req.query.id_destino);
     const idSub = v.entero(req.query.id_subcategoria);
@@ -197,8 +197,8 @@ router.get(
 
 // Elimina un lugar con sus fotos y su accesibilidad. No se puede deshacer.
 router.delete(
-  '/desarrollador/atractivos/:id',
-  requiere('desarrollador'),
+  '/administrador/atractivos/:id',
+  requiere('administrador'),
   conErrores(async (req, res) => {
     const id = v.entero(req.params.id);
     if (!id) throw new v.ErrorDatos('Lugar inválido.');
@@ -220,8 +220,8 @@ router.delete(
 );
 
 router.get(
-  '/desarrollador/propuestas',
-  requiere('desarrollador'),
+  '/administrador/propuestas',
+  requiere('administrador'),
   conErrores(async (req, res) => {
     const [filas] = await pool.query(
       `SELECT p.*, u.nombre AS prestador, u.email AS prestador_email, d.nombre AS destino, s.nombre AS seccion, c.nombre AS categoria
@@ -243,14 +243,14 @@ router.get(
   })
 );
 
-// Foto privada de una propuesta: solo la ven los desarrolladores y el prestador que la envió
+// Foto privada de una propuesta: solo la ven los administradores y el prestador que la envió
 router.get(
   '/propuestas/:id/imagen',
-  requiere('desarrollador', 'prestador'),
+  requiere('administrador', 'prestador'),
   conErrores(async (req, res) => {
     const [[p]] = await pool.query('SELECT id_usuario, imagen_archivo FROM propuestas WHERE id_propuesta = ?', [v.entero(req.params.id)]);
     const esDueno = p && p.id_usuario === req.usuario.id_usuario;
-    if (!p || !p.imagen_archivo || (req.usuario.rol !== 'desarrollador' && !esDueno)) {
+    if (!p || !p.imagen_archivo || (req.usuario.rol !== 'administrador' && !esDueno)) {
       return res.status(404).json({ error: 'Imagen no encontrada' });
     }
     // Privada (solo este navegador la guarda) por 10 minutos: no se vuelve a descargar en cada visita al panel
@@ -262,8 +262,8 @@ router.get(
 );
 
 router.post(
-  '/desarrollador/propuestas/:id/aprobar',
-  requiere('desarrollador'),
+  '/administrador/propuestas/:id/aprobar',
+  requiere('administrador'),
   conErrores(async (req, res) => {
     const id = v.entero(req.params.id);
     let publicada = null; // copia pública de la foto (se borra si algo falla)
@@ -304,8 +304,8 @@ router.post(
 );
 
 router.post(
-  '/desarrollador/propuestas/:id/rechazar',
-  requiere('desarrollador'),
+  '/administrador/propuestas/:id/rechazar',
+  requiere('administrador'),
   conErrores(async (req, res) => {
     const id = v.entero(req.params.id);
     const [[p]] = await pool.query('SELECT imagen_archivo FROM propuestas WHERE id_propuesta = ?', [id]);
@@ -353,7 +353,7 @@ router.post(
     );
     if (pendientes >= 5) throw new v.ErrorDatos('Ya tienes 5 propuestas en revisión. Espera a que el equipo las revise.');
 
-    // La foto se guarda en la carpeta PRIVADA hasta que un desarrollador apruebe la propuesta
+    // La foto se guarda en la carpeta PRIVADA hasta que un administrador apruebe la propuesta
     let img = null;
     if (req.file) {
       const nombreImagen = v.texto(body.nombre_imagen, { max: 255 }) || d.nombre;

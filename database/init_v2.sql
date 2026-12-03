@@ -110,13 +110,13 @@ CREATE TABLE destino_subcategoria (
 -- Cuentas de la PWA. La contraseña se guarda cifrada (bcrypt), nunca en texto.
 --   usuario       -> turista: inicia sesión
 --   prestador     -> negocio turístico: propone su negocio para aparecer en la app
---   desarrollador -> equipo XplorA: agrega lugares y revisa propuestas
+--   administrador -> equipo XplorA: agrega lugares y revisa propuestas
 CREATE TABLE usuarios (
     id_usuario      INT AUTO_INCREMENT PRIMARY KEY,
     nombre          VARCHAR(100) NOT NULL,
     email           VARCHAR(150) NOT NULL UNIQUE,
     password_hash   VARCHAR(100) NOT NULL,
-    rol             ENUM('usuario', 'prestador', 'desarrollador') NOT NULL DEFAULT 'usuario',
+    rol             ENUM('usuario', 'prestador', 'administrador') NOT NULL DEFAULT 'usuario',
     activo          BOOLEAN NOT NULL DEFAULT TRUE,
     fecha_creacion  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     ultimo_acceso   TIMESTAMP NULL
@@ -152,7 +152,7 @@ CREATE TABLE atractivos (
     FOREIGN KEY (id_subcategoria) REFERENCES subcategorias(id_subcategoria) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
--- Propuestas que envían los prestadores; un desarrollador las aprueba (se crea el atractivo) o rechaza
+-- Propuestas que envían los prestadores; un administrador las aprueba (se crea el atractivo) o rechaza
 CREATE TABLE propuestas (
     id_propuesta     INT AUTO_INCREMENT PRIMARY KEY,
     id_usuario       INT NOT NULL,
@@ -167,7 +167,7 @@ CREATE TABLE propuestas (
     imagen_archivo   VARCHAR(100) NULL,     -- archivo en uploads/propuestas/ (privado)
     imagen_nombre    VARCHAR(255) NULL,     -- descripción de la foto (texto alternativo)
     estado          ENUM('pendiente', 'aprobada', 'rechazada') NOT NULL DEFAULT 'pendiente',
-    comentario       VARCHAR(255),          -- nota del desarrollador al revisar
+    comentario       VARCHAR(255),          -- nota del administrador al revisar
     id_atractivo     INT NULL,              -- atractivo creado al aprobarla
     revisado_por     INT NULL,
     fecha_creacion   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -180,7 +180,7 @@ CREATE TABLE propuestas (
 ) ENGINE=InnoDB;
 
 -- Calificaciones y comentarios de los usuarios. Una opinión por persona por lugar.
--- El desarrollador puede ocultar opiniones ofensivas o falsas (visible = FALSE).
+-- El administrador puede ocultar opiniones ofensivas o falsas (visible = FALSE).
 CREATE TABLE opiniones (
     id_opinion           INT AUTO_INCREMENT PRIMARY KEY,
     id_atractivo         INT NOT NULL,

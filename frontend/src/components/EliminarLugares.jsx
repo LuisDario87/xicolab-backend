@@ -2,7 +2,7 @@ import { useState } from "react";
 import { enviar, olvidar, useLeer } from "../api";
 import { API } from "../data/sitio";
 
-// Apartado del panel de desarrollador: elegir destino y sección, y eliminar lugares
+// Apartado del panel de administrador: elegir destino y sección, y eliminar lugares
 function EliminarLugares({ catalogo }) {
   const [idDestino, setIdDestino] = useState(catalogo.destinos.find((d) => d.slug === "xicotepec")?.id_destino ?? "");
   const [idCategoria, setIdCategoria] = useState(catalogo.categorias[0]?.id_categoria ?? "");
@@ -12,7 +12,7 @@ function EliminarLugares({ catalogo }) {
   const [borrando, setBorrando] = useState(null);
 
   // Cada sección que ya se vio aparece al instante al volver a elegirla
-  const lista = useLeer(idDestino && idSub ? `/api/v1/desarrollador/atractivos?id_destino=${idDestino}&id_subcategoria=${idSub}` : null);
+  const lista = useLeer(idDestino && idSub ? `/api/v1/administrador/atractivos?id_destino=${idDestino}&id_subcategoria=${idSub}` : null);
   const lugares = lista.error ? [] : lista.datos; // null = cargando
   const cargar = lista.recargar;
 
@@ -30,7 +30,7 @@ function EliminarLugares({ catalogo }) {
     setBorrando(lugar.id_atractivo);
     setMensaje(null);
     try {
-      await enviar(`/api/v1/desarrollador/atractivos/${lugar.id_atractivo}`, undefined, "DELETE");
+      await enviar(`/api/v1/administrador/atractivos/${lugar.id_atractivo}`, undefined, "DELETE");
       const d = catalogo.destinos.find((x) => x.id_destino === Number(idDestino));
       if (d) olvidar(API.destino(d.slug));
       setMensaje({ tipo: "ok", texto: `Se eliminó "${lugar.nombre}".` });

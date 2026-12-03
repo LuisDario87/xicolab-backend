@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import FormLugar from "../components/FormLugar";
 import EliminarLugares from "../components/EliminarLugares";
 import ModerarOpiniones from "../components/ModerarOpiniones";
+import AdminEstados from "../components/AdminEstados";
+import AdminCategorias from "../components/AdminCategorias";
+import AdminPueblos from "../components/AdminPueblos";
 import { Cargando, ErrorCarga } from "../components/Estado";
 import { enviar, formularioLugar, olvidar, useLeer } from "../api";
 import { API } from "../data/sitio";
@@ -12,12 +15,12 @@ const ESTADO = { pendiente: "En revisión", aprobada: "Aprobada", rechazada: "Re
 const fecha = (f) => (f ? new Date(f).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }) : "");
 
 // Panel del equipo XplorA: agregar lugares y revisar propuestas de prestadores
-function PanelDesarrollador() {
+function PanelAdministrador() {
   const { usuario } = useSesion();
   const [pestana, setPestana] = useState("agregar");
   // Se muestra al instante lo último guardado y se actualiza en segundo plano
   const cat = useLeer("/api/v1/catalogo");
-  const prop = useLeer("/api/v1/desarrollador/propuestas");
+  const prop = useLeer("/api/v1/administrador/propuestas");
   const catalogo = cat.datos;
   const propuestas = prop.datos;
   const cargarPropuestas = prop.recargar;
@@ -29,7 +32,7 @@ function PanelDesarrollador() {
 
   const agregar = async (datos, foto) => {
     // Se manda como formulario (multipart) para poder incluir la imagen
-    await enviar("/api/v1/desarrollador/atractivos", formularioLugar(datos, foto));
+    await enviar("/api/v1/administrador/atractivos", formularioLugar(datos, foto));
     const d = catalogo.destinos.find((x) => x.id_destino === datos.id_destino);
     if (d) olvidar(API.destino(d.slug)); // para que la página pública lo muestre al volver
     return `Listo: "${datos.nombre}" se guardó en la base de datos${foto ? " con su imagen" : ""}${d?.tiene_portal ? " y ya aparece en la app" : ""}.`;
@@ -39,7 +42,7 @@ function PanelDesarrollador() {
     const comentario = accion === "rechazar" ? window.prompt("Motivo del rechazo (opcional, lo verá el prestador):") : "";
     if (comentario === null) return; // canceló
     try {
-      await enviar(`/api/v1/desarrollador/propuestas/${p.id_propuesta}/${accion}`, { comentario });
+      await enviar(`/api/v1/administrador/propuestas/${p.id_propuesta}/${accion}`, { comentario });
       const d = catalogo.destinos.find((x) => x.id_destino === p.id_destino);
       if (d) olvidar(API.destino(d.slug));
       cargarPropuestas();
@@ -51,7 +54,7 @@ function PanelDesarrollador() {
   return (
     <div className="contenedor panel">
       <header className="panel-encabezado">
-        <h1>Panel de desarrollador</h1>
+        <h1>Panel de administrador</h1>
         <p>Hola, {usuario.nombre}. Lo que agregues aquí se guarda directamente en la base de datos.</p>
       </header>
 
@@ -61,6 +64,15 @@ function PanelDesarrollador() {
         </button>
         <button role="tab" aria-selected={pestana === "eliminar"} className={pestana === "eliminar" ? "activa" : ""} onClick={() => setPestana("eliminar")}>
           Eliminar lugares
+        </button>
+        <button role="tab" aria-selected={pestana === "estados"} className={pestana === "estados" ? "activa" : ""} onClick={() => setPestana("estados")}>
+          Estados
+        </button>
+        <button role="tab" aria-selected={pestana === "pueblos"} className={pestana === "pueblos" ? "activa" : ""} onClick={() => setPestana("pueblos")}>
+          Pueblos
+        </button>
+        <button role="tab" aria-selected={pestana === "categorias"} className={pestana === "categorias" ? "activa" : ""} onClick={() => setPestana("categorias")}>
+          Categorías
         </button>
         <button role="tab" aria-selected={pestana === "propuestas"} className={pestana === "propuestas" ? "activa" : ""} onClick={() => setPestana("propuestas")}>
           Propuestas {pendientes > 0 && <span className="insignia">{pendientes}</span>}
@@ -74,6 +86,12 @@ function PanelDesarrollador() {
         <section className="panel-tarjeta">
           <FormLugar catalogo={catalogo} conCalificacion conFoto textoBoton="Guardar lugar" onEnviar={agregar} />
         </section>
+      ) : pestana === "estados" ? (
+        <AdminEstados />
+      ) : pestana === "pueblos" ? (
+        <AdminPueblos onCatalogoCambio={cat.recargar} />
+      ) : pestana === "categorias" ? (
+        <AdminCategorias onCatalogoCambio={cat.recargar} />
       ) : pestana === "opiniones" ? (
         <ModerarOpiniones />
       ) : pestana === "eliminar" ? (
@@ -130,4 +148,4 @@ function PanelDesarrollador() {
   );
 }
 
-export default PanelDesarrollador;
+export default PanelAdministrador;

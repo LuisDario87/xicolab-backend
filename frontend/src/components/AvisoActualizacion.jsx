@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 const versionActual = () =>
   document.querySelector('script[type="module"][src*="/assets/index-"]')?.getAttribute("src")?.split("/").pop() || null;
 
-const CADA_MS = 5 * 60 * 1000;
+const CADA_MS = 60 * 1000; // cada minuto (y al volver a la app)
 
 // Muestra "Hay una nueva versión" cuando el servidor tiene una compilación más nueva que la cargada
 function AvisoActualizacion() {

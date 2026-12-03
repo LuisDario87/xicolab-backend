@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, Navigate, useLocation } from "react-router-dom";
 
 import { PreferenciasProvider } from "./context/Preferencias";
 import Header from "./components/Header";
@@ -11,7 +11,7 @@ import PaginaDestino from "./pages/PaginaDestino";
 import Categoria from "./pages/Categoria";
 import Acerca from "./pages/Acerca";
 import Login from "./pages/Login";
-import PanelDesarrollador from "./pages/PanelDesarrollador";
+import PanelAdministrador from "./pages/PanelAdministrador";
 import PanelPrestador from "./pages/PanelPrestador";
 import RequiereRol from "./components/RequiereRol";
 import AvisoActualizacion from "./components/AvisoActualizacion";
@@ -52,8 +52,9 @@ function App() {
             <Route path="/destinos/:destino/:categoria/:sub" element={<Categoria />} />
             <Route path="/acerca" element={<Acerca />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/desarrollador" element={<RequiereRol rol="desarrollador"><PanelDesarrollador /></RequiereRol>} />
+            <Route path="/administrador" element={<RequiereRol rol="administrador"><PanelAdministrador /></RequiereRol>} />
             <Route path="/prestador" element={<RequiereRol rol="prestador"><PanelPrestador /></RequiereRol>} />
+            <Route path="/desarrollador" element={<Navigate to="/administrador" replace />} />
             <Route path="*" element={<NoEncontrado />} />
           </Routes>
         </main>

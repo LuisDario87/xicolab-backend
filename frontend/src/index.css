@@ -459,6 +459,29 @@ a.user-button { text-decoration: none; display: inline-block; }
 }
 .formulario textarea { resize: vertical; }
 .formulario input:focus, .formulario select:focus, .formulario textarea:focus { outline: 3px solid #f8b500; outline-offset: 1px; border-color: var(--primary); }
+.dos-formularios { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; align-items: start; }
+.dos-formularios .panel-tarjeta { margin-bottom: 0; }
+.dos-formularios h2 { color: var(--heading); }
+.grupo-plantillas { grid-template-columns: 1fr; }
+.fila-seccion { display: flex; gap: 10px; align-items: center; width: 100%; flex-wrap: wrap; }
+.fila-seccion input { flex: 1; min-width: 160px; }
+.fila-seccion .enlace:disabled { opacity: .35; cursor: not-allowed; text-decoration: none; }
+.etiqueta-uso { font-size: .8rem; background: #fff1c2; color: #6b4e00; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.selector-registro { margin-bottom: 18px; }
+.ubicacion-mapa .foto-campos > label, .ubicacion-mapa .fila-campos { width: 100%; }
+.mapa-previa { width: 100%; }
+.mapa-previa .mapa { height: 260px; border-radius: 16px; }
+.selector-registro select { font-size: 1.05rem; font-weight: 600; }
+.panel-pestanas { flex-wrap: wrap; border-radius: 22px; }
+.campo-contrasena { position: relative; display: block; }
+.campo-contrasena input { padding-right: 52px !important; }
+.ojito {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: #8b3a0e;
+  display: grid; place-items: center;
+}
+.ojito:hover { background: rgba(139, 58, 14, .1); }
+.ojito svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .formulario .casilla { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 400; color: var(--text); }
 .formulario .casilla input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--primary); flex-shrink: 0; }
 .fila-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
@@ -493,7 +516,7 @@ a.user-button { text-decoration: none; display: inline-block; }
 .menu-usuario-quien { display: flex; flex-direction: column; padding: 4px 6px 8px; border-bottom: 1px solid color-mix(in srgb, var(--text) 15%, transparent); }
 .menu-usuario-quien span { font-size: .85rem; opacity: .8; }
 .boton-rol { display: block; text-decoration: none; font-weight: 700; padding: 10px 12px; border-radius: 12px; color: #fff; }
-.boton-rol.desarrollador { background: #2f5d8a; }
+.boton-rol.administrador { background: #2f5d8a; }
 .boton-rol.prestador { background: #2e7d4f; }
 .boton-salir { border: 0; background: transparent; text-align: left; padding: 8px 12px; border-radius: 12px; color: var(--text); font-weight: 600; }
 .boton-salir:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }

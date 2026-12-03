@@ -2,8 +2,9 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { destinoTrasLogin, useSesion } from "../context/Sesion";
 import logo from "../assets/logo-footer.png";
+import CampoContrasena from "../components/CampoContrasena";
 
-// Inicio de sesión y registro (usuario o prestador). Las cuentas de desarrollador se crean con un comando.
+// Inicio de sesión y registro (usuario o prestador). Las cuentas de administrador se crean con un comando.
 function Login() {
   const { usuario, cargando, entrar, registrar } = useSesion();
   const [params] = useSearchParams();
@@ -68,23 +69,17 @@ function Login() {
             Correo electrónico
             <input name="email" type="email" autoComplete="email" required maxLength={150} />
           </label>
-          <label>
-            Contraseña
-            <input
-              name="password"
-              type="password"
-              autoComplete={modo === "entrar" ? "current-password" : "new-password"}
-              required
-              minLength={modo === "registro" ? 8 : undefined}
-              maxLength={72}
-            />
-          </label>
+          <CampoContrasena
+            etiqueta="Contraseña"
+            name="password"
+            autoComplete={modo === "entrar" ? "current-password" : "new-password"}
+            required
+            minLength={modo === "registro" ? 8 : undefined}
+            maxLength={72}
+          />
           {modo === "registro" && (
             <>
-              <label>
-                Repite la contraseña
-                <input name="confirmar" type="password" autoComplete="new-password" required maxLength={72} />
-              </label>
+              <CampoContrasena etiqueta="Repite la contraseña" name="confirmar" autoComplete="new-password" required maxLength={72} />
               <label className="casilla">
                 <input type="checkbox" checked={prestador} onChange={(e) => setPrestador(e.target.checked)} />
                 <span>

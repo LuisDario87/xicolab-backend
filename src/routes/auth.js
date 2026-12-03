@@ -4,7 +4,7 @@
  *   POST /api/v1/auth/login      { email, password }
  *   POST /api/v1/auth/logout
  *   GET  /api/v1/auth/yo         -> usuario de la sesión actual (o null)
- * Las cuentas de desarrollador NO se crean desde aquí: se crean con `npm run crear-desarrollador`.
+ * Las cuentas de administrador NO se crean desde aquí: se crean con `npm run crear-administrador`.
  */
 const express = require('express');
 const pool = require('../db');

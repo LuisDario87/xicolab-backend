@@ -1,5 +1,5 @@
 /**
- * Fotos que suben los desarrolladores.
+ * Fotos que suben los administradores.
  * - Se reciben en memoria (máx. 8 MB) y se comprueba que de verdad sean imágenes.
  * - Se optimizan igual que las del Figma: WebP, máximo 1200 px de ancho.
  * - Se guardan en public/img/subidas/ y en la base solo se guarda su ruta.
@@ -21,7 +21,30 @@ const subida = multer({
   limits: { fileSize: 8 * 1024 * 1024, files: 1, fields: 30, fieldSize: 20 * 1024 },
 }).single('imagen');
 
+// Dos fotos opcionales (estado: "imagen" = tarjeta, "portada" = foto grande de su página)
+const subidaDoble = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024, files: 2, fields: 30, fieldSize: 20 * 1024 },
+}).fields([{ name: 'imagen', maxCount: 1 }, { name: 'portada', maxCount: 1 }]);
+
 // Envuelve multer para devolver mensajes claros
+const conMensajes = (mw) => (req, res, next) => {
+  mw(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === 'LIMIT_FILE_SIZE') return next(new ErrorDatos('La imagen pesa más de 8 MB. Usa una más ligera.'));
+    if (err instanceof multer.MulterError) return next(new ErrorDatos('No se pudo leer la imagen enviada.'));
+    next(err);
+  });
+};
+const recibirDosImagenes = conMensajes(subidaDoble);
+
+// Borra del disco una foto pública, solo si se subió desde el panel (las del diseño se conservan)
+async function borrarSubidaPorUrl(url) {
+  if (typeof url === 'string' && /^\/img\/subidas\/[a-z0-9-]+\.webp$/.test(url)) {
+    await fs.unlink(path.join(CARPETA, path.basename(url))).catch(() => {});
+  }
+}
+
 function recibirImagen(req, res, next) {
   subida(req, res, (err) => {
     if (!err) return next();
@@ -95,6 +118,8 @@ async function borrarImagenPrivada(archivo) {
 
 module.exports = {
   recibirImagen,
+  recibirDosImagenes,
+  borrarSubidaPorUrl,
   prepararImagen,
   guardarImagen,
   borrarImagen,
