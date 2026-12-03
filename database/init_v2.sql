@@ -116,6 +116,7 @@ CREATE TABLE usuarios (
     id_usuario      INT AUTO_INCREMENT PRIMARY KEY,
     nombre          VARCHAR(100) NOT NULL,
     email           VARCHAR(150) NOT NULL UNIQUE,
+    email_verificado BOOLEAN NOT NULL DEFAULT FALSE,  -- confirmó su correo con el enlace
     password_hash   VARCHAR(100) NOT NULL,
     rol             ENUM('usuario', 'prestador', 'administrador') NOT NULL DEFAULT 'usuario',
     activo          BOOLEAN NOT NULL DEFAULT TRUE,
@@ -124,10 +125,11 @@ CREATE TABLE usuarios (
     sesion_valida_desde TIMESTAMP NULL     -- al cambiar la contraseña se cierran las sesiones anteriores
 ) ENGINE=InnoDB;
 
--- Enlaces de "olvidé mi contraseña" (solo su huella SHA-256; duran 30 min y sirven una vez)
+-- Enlaces de "olvidé mi contraseña" y de "confirma tu correo" (solo su huella SHA-256; sirven una vez)
 CREATE TABLE restablecimientos (
     id_restablecimiento  INT AUTO_INCREMENT PRIMARY KEY,
     id_usuario           INT NOT NULL,
+    tipo                 ENUM('contrasena', 'correo') NOT NULL DEFAULT 'contrasena',
     token_hash           CHAR(64) NOT NULL UNIQUE,
     expira               DATETIME NOT NULL,
     usado                BOOLEAN NOT NULL DEFAULT FALSE,

@@ -2,6 +2,7 @@ import FormLugar from "../components/FormLugar";
 import { Cargando, ErrorCarga } from "../components/Estado";
 import { enviar, formularioLugar, useLeer } from "../api";
 import { useSesion } from "../context/Sesion";
+import AvisoCorreo from "../components/AvisoCorreo";
 
 const ESTADO = { pendiente: "En revisión", aprobada: "Aprobada y publicada", rechazada: "No aprobada" };
 const fecha = (f) => (f ? new Date(f).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }) : "");
@@ -36,7 +37,11 @@ function PanelPrestador() {
 
       <section className="panel-tarjeta">
         <h2>Nueva propuesta</h2>
-        <FormLugar catalogo={catalogo} soloNegocios conFoto textoBoton="Enviar propuesta" onEnviar={proponer} />
+        {usuario.verificado === false ? (
+          <AvisoCorreo accion="enviar propuestas" />
+        ) : (
+          <FormLugar catalogo={catalogo} soloNegocios conFoto textoBoton="Enviar propuesta" onEnviar={proponer} />
+        )}
         <p className="propuesta-meta">La foto solo la verá el equipo de XplorA hasta que tu propuesta sea aprobada.</p>
       </section>
 

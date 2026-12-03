@@ -56,19 +56,24 @@ function leerSesion(req, res, next) {
 async function usuarioDeSesion(sesion) {
   if (!sesion) return null;
   const pool = require('./db');
-  let u;
-  try {
-    [[u]] = await pool.query(
-      'SELECT id_usuario, nombre, email, rol, activo, sesion_valida_desde FROM usuarios WHERE id_usuario = ?',
-      [sesion.id]
-    );
-  } catch (err) {
-    if (err.code !== 'ER_BAD_FIELD_ERROR') throw err; // migración 008 aún no aplicada
-    [[u]] = await pool.query('SELECT id_usuario, nombre, email, rol, activo FROM usuarios WHERE id_usuario = ?', [sesion.id]);
-  }
-  if (!u || !u.activo) return null;
+  // SELECT * para funcionar aunque falte alguna migración (008: sesion_valida_desde, 009: email_verificado)
+  const [[fila]] = await pool.query('SELECT * FROM usuarios WHERE id_usuario = ?', [sesion.id]);
+  if (!fila || !fila.activo) return null;
+  const { password_hash, ...u } = fila; // eslint-disable-line no-unused-vars
   if (u.sesion_valida_desde && sesion.iat * 1000 < new Date(u.sesion_valida_desde).getTime()) return null;
   return u;
+}
+
+// ¿La cuenta ya confirmó su correo? (si la migración 009 no está aplicada, se considera confirmada)
+const correoConfirmado = (u) => u.email_verificado === undefined || Boolean(u.email_verificado);
+
+// Va después de requiere(): para publicar opiniones o proponer negocios hay que confirmar el correo
+function requiereCorreoConfirmado(req, res, next) {
+  if (correoConfirmado(req.usuario)) return next();
+  res.status(403).json({
+    error: 'Primero confirma tu correo: abre el enlace que te enviamos. Si no te llegó, puedes pedir otro en "Mi cuenta".',
+    codigo: 'CORREO_SIN_CONFIRMAR',
+  });
 }
 
 // Exige sesión iniciada y, opcionalmente, uno de los roles indicados.
@@ -106,4 +111,15 @@ function limitarIntentos(req, res, next) {
   next();
 }
 
-module.exports = { cifrar, comparar, iniciarSesion, cerrarSesion, leerSesion, requiere, limitarIntentos, usuarioDeSesion };
+module.exports = {
+  cifrar,
+  comparar,
+  iniciarSesion,
+  cerrarSesion,
+  leerSesion,
+  requiere,
+  requiereCorreoConfirmado,
+  correoConfirmado,
+  limitarIntentos,
+  usuarioDeSesion,
+};

@@ -8,7 +8,7 @@
  */
 const express = require('express');
 const pool = require('../db');
-const { requiere } = require('../auth');
+const { requiere, requiereCorreoConfirmado } = require('../auth');
 const v = require('../validar');
 
 const router = express.Router();
@@ -62,6 +62,7 @@ router.get(
 router.put(
   '/atractivos/:id/mi-opinion',
   requiere(),
+  requiereCorreoConfirmado,
   conErrores(async (req, res) => {
     const id = v.entero(req.params.id);
     if (!id) throw new v.ErrorDatos('Lugar inválido.');

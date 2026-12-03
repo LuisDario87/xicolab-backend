@@ -90,6 +90,13 @@ function Login() {
             </>
           )}
 
+          {modo === "registro" && (
+            <small>
+              Te enviaremos un correo para confirmar que es tuyo. Al crear tu cuenta aceptas el{" "}
+              <Link to="/privacidad">aviso de privacidad</Link>.
+            </small>
+          )}
+
           {error && (
             <p className="form-error" role="alert">
               {error}

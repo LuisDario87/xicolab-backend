@@ -14,7 +14,7 @@
 const path = require('path');
 const express = require('express');
 const pool = require('../db');
-const { requiere } = require('../auth');
+const { requiere, requiereCorreoConfirmado } = require('../auth');
 const v = require('../validar');
 const { recibirImagen, prepararImagen, guardarImagen, borrarImagen, rutaPrivada, publicarImagenPrivada, borrarImagenPrivada } = require('../imagenes');
 
@@ -343,6 +343,7 @@ router.get(
 router.post(
   '/prestador/propuestas',
   requiere('prestador'),
+  requiereCorreoConfirmado,
   recibirImagen,
   conErrores(async (req, res) => {
     const body = { ...req.body, accesibilidad: [].concat(req.body.accesibilidad || []) };

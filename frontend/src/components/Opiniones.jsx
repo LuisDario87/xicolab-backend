@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { enCacheSesion, enviar, guardarEnCacheSesion, leer, olvidar } from "../api";
 import { API } from "../data/sitio";
 import { useSesion } from "../context/Sesion";
+import AvisoCorreo from "./AvisoCorreo";
 
 const fecha = (f) => new Date(f).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
 const estrellasTexto = (n) => "★".repeat(n) + "☆".repeat(5 - n);
@@ -140,7 +141,9 @@ function VentanaOpiniones({ atractivo, destinoSlug, onClose }) {
           </p>
         )}
 
-        {usuario ? (
+        {usuario?.verificado === false ? (
+          <AvisoCorreo accion="publicar tu opinión" />
+        ) : usuario ? (
           <form className="formulario op-formulario" onSubmit={guardar}>
             <h3>{datos?.mia ? "Tu opinión" : "Deja tu opinión"}</h3>
             {datos?.mia?.oculta && (

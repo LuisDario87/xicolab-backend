@@ -47,13 +47,13 @@ function preguntar(texto, oculto = false) {
 
     if (existe) {
       if (password) {
-        await pool.query("UPDATE usuarios SET rol = 'administrador', nombre = ?, password_hash = ?, activo = TRUE WHERE id_usuario = ?", [nombre, await cifrar(password), existe.id_usuario]);
+        await pool.query("UPDATE usuarios SET rol = 'administrador', nombre = ?, password_hash = ?, activo = TRUE, email_verificado = TRUE WHERE id_usuario = ?", [nombre, await cifrar(password), existe.id_usuario]);
       } else {
-        await pool.query("UPDATE usuarios SET rol = 'administrador', nombre = ?, activo = TRUE WHERE id_usuario = ?", [nombre, existe.id_usuario]);
+        await pool.query("UPDATE usuarios SET rol = 'administrador', nombre = ?, activo = TRUE, email_verificado = TRUE WHERE id_usuario = ?", [nombre, existe.id_usuario]);
       }
       console.log(`Listo: ${email} ahora es administrador (antes era ${existe.rol}).`);
     } else {
-      await pool.query("INSERT INTO usuarios (nombre, email, password_hash, rol) VALUES (?, ?, ?, 'administrador')", [nombre, email, await cifrar(password)]);
+      await pool.query("INSERT INTO usuarios (nombre, email, password_hash, rol, email_verificado) VALUES (?, ?, ?, 'administrador', TRUE)", [nombre, email, await cifrar(password)]);
       console.log(`Listo: cuenta de administrador creada para ${email}.`);
     }
   } catch (err) {

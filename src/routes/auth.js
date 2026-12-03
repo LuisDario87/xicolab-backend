@@ -8,19 +8,67 @@
  *   GET  /api/v1/auth/restablecer/:token              -> { valido } ¿el enlace sigue sirviendo?
  *   POST /api/v1/auth/restablecer { token, password } -> cambia la contraseña y cierra las sesiones abiertas
  *   DELETE /api/v1/auth/cuenta   { password }         -> borra la cuenta propia (y avisa por correo)
+ *   POST /api/v1/auth/verificar  { token }            -> confirma el correo con el enlace que se mandó al registrarse
+ *   POST /api/v1/auth/verificar/reenviar              -> vuelve a mandar el enlace de confirmación
+ *   PUT  /api/v1/auth/contrasena { actual, nueva }    -> cambia la contraseña (cierra las demás sesiones)
+ *   PUT  /api/v1/auth/perfil     { nombre }           -> cambia el nombre que se muestra
  * Las cuentas de administrador NO se crean desde aquí: se crean con `npm run crear-administrador`.
  */
 const crypto = require('crypto');
 const express = require('express');
 const pool = require('../db');
-const { cifrar, comparar, iniciarSesion, cerrarSesion, limitarIntentos, requiere, usuarioDeSesion } = require('../auth');
+const { cifrar, comparar, iniciarSesion, cerrarSesion, limitarIntentos, requiere, usuarioDeSesion, correoConfirmado } = require('../auth');
 const v = require('../validar');
 const { enviarCorreo, urlPublica } = require('../correo');
 const { borrarImagenPrivada } = require('../imagenes');
 
 const router = express.Router();
 const conErrores = (fn) => (req, res, next) => fn(req, res, next).catch(next);
-const publico = (u) => ({ id: u.id_usuario, nombre: u.nombre, email: u.email, rol: u.rol });
+const publico = (u) => ({ id: u.id_usuario, nombre: u.nombre, email: u.email, rol: u.rol, verificado: correoConfirmado(u) });
+
+// Utilidades de los enlaces por correo (solo se guarda la huella SHA-256 del enlace)
+const huella = (token) => crypto.createHash('sha256').update(token).digest('hex');
+const primerNombre = (n) => String(n || '').trim().split(/\s+/)[0] || 'Hola';
+const MINUTOS_ENLACE = 30;
+const HORAS_CONFIRMAR = 24;
+
+// Máximo 3 correos de cada tipo por cuenta cada hora (además del límite por IP)
+const pedidosPorCorreo = new Map();
+const puedePedir = (clave) => {
+  const ahora = Date.now();
+  const lista = (pedidosPorCorreo.get(clave) || []).filter((t) => ahora - t < 60 * 60 * 1000);
+  if (lista.length >= 3) return false;
+  pedidosPorCorreo.set(clave, [...lista, ahora]);
+  return true;
+};
+
+// Crea un enlace de un solo uso (invalida los anteriores del mismo tipo) y devuelve el token
+async function crearEnlace(idUsuario, tipo, minutos) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  await pool.query('UPDATE restablecimientos SET usado = TRUE WHERE id_usuario = ? AND tipo = ? AND usado = FALSE', [idUsuario, tipo]);
+  await pool.query(
+    `INSERT INTO restablecimientos (id_usuario, tipo, token_hash, expira) VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL ${Number(minutos)} MINUTE))`,
+    [idUsuario, tipo, huella(token)]
+  );
+  return token;
+}
+
+// Correo de "confirma tu correo"
+async function enviarConfirmacion(req, u) {
+  const token = await crearEnlace(u.id_usuario, 'correo', HORAS_CONFIRMAR * 60);
+  await enviarCorreo({
+    para: u.email,
+    asunto: 'Confirma tu correo para XplorA',
+    titulo: '¡Bienvenido a XplorA!',
+    saludo: `Hola, ${primerNombre(u.nombre)}:`,
+    parrafos: [
+      'Gracias por crear tu cuenta en XplorA, turismo inclusivo.',
+      `Para poder publicar opiniones${u.rol === 'prestador' ? ' y proponer tu negocio' : ''}, confirma que este correo es tuyo. El enlace vence en ${HORAS_CONFIRMAR} horas.`,
+    ],
+    boton: { texto: 'Confirmar mi correo', url: `${urlPublica(req)}/verificar?token=${token}` },
+    nota: 'Si tú no creaste esta cuenta, ignora este correo.',
+  });
+}
 
 router.post(
   '/registro',
@@ -43,8 +91,9 @@ router.post(
       await cifrar(password),
       rol,
     ]);
-    const usuario = { id_usuario: r.insertId, nombre, email, rol };
+    const usuario = { id_usuario: r.insertId, nombre, email, rol, email_verificado: false };
     iniciarSesion(res, usuario);
+    await enviarConfirmacion(req, usuario);
     res.status(201).json(publico(usuario));
   })
 );
@@ -87,20 +136,6 @@ router.get(
 );
 
 // ---------------------------------------------------------------- Olvidé mi contraseña
-const huella = (token) => crypto.createHash('sha256').update(token).digest('hex');
-const primerNombre = (n) => String(n || '').trim().split(/\s+/)[0] || 'Hola';
-const MINUTOS_ENLACE = 30;
-
-// Máximo 3 correos de recuperación por cuenta cada hora (además del límite por IP)
-const pedidosPorCorreo = new Map();
-const puedePedir = (email) => {
-  const ahora = Date.now();
-  const lista = (pedidosPorCorreo.get(email) || []).filter((t) => ahora - t < 60 * 60 * 1000);
-  if (lista.length >= 3) return false;
-  pedidosPorCorreo.set(email, [...lista, ahora]);
-  return true;
-};
-
 const RESPUESTA_OLVIDE = {
   ok: true,
   mensaje: 'Si hay una cuenta con ese correo, te enviamos un enlace para crear una contraseña nueva. Revisa tu bandeja de entrada y la carpeta de spam.',
@@ -115,14 +150,9 @@ router.post(
     if (!email) throw new v.ErrorDatos('Escribe un correo válido.');
     // La respuesta es la misma exista o no la cuenta: así nadie puede averiguar qué correos están registrados
     const [[u]] = await pool.query('SELECT id_usuario, nombre, email, activo FROM usuarios WHERE email = ?', [email]);
-    if (!u || !u.activo || !puedePedir(email)) return res.json(RESPUESTA_OLVIDE);
+    if (!u || !u.activo || !puedePedir(`contrasena:${email}`)) return res.json(RESPUESTA_OLVIDE);
 
-    const token = crypto.randomBytes(32).toString('base64url');
-    await pool.query('UPDATE restablecimientos SET usado = TRUE WHERE id_usuario = ? AND usado = FALSE', [u.id_usuario]);
-    await pool.query(
-      `INSERT INTO restablecimientos (id_usuario, token_hash, expira) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ${MINUTOS_ENLACE} MINUTE))`,
-      [u.id_usuario, huella(token)]
-    );
+    const token = await crearEnlace(u.id_usuario, 'contrasena', MINUTOS_ENLACE);
     const enlace = `${urlPublica(req)}/restablecer?token=${token}`;
     await enviarCorreo({
       para: u.email,
@@ -145,7 +175,7 @@ router.get(
   '/restablecer/:token',
   conErrores(async (req, res) => {
     const [[r]] = await pool.query(
-      'SELECT 1 FROM restablecimientos WHERE token_hash = ? AND usado = FALSE AND expira > NOW()',
+      "SELECT 1 FROM restablecimientos WHERE token_hash = ? AND tipo = 'contrasena' AND usado = FALSE AND expira > NOW()",
       [huella(String(req.params.token))]
     );
     res.json({ valido: Boolean(r) });
@@ -163,7 +193,7 @@ router.post(
     const [[r]] = await pool.query(
       `SELECT r.id_restablecimiento, u.id_usuario, u.nombre, u.email
          FROM restablecimientos r JOIN usuarios u ON u.id_usuario = r.id_usuario
-        WHERE r.token_hash = ? AND r.usado = FALSE AND r.expira > NOW() AND u.activo = TRUE`,
+        WHERE r.token_hash = ? AND r.tipo = 'contrasena' AND r.usado = FALSE AND r.expira > NOW() AND u.activo = TRUE`,
       [huella(token)]
     );
     if (!r) {
@@ -171,9 +201,10 @@ router.post(
       throw new v.ErrorDatos('El enlace ya no es válido (venció o ya se usó). Pide uno nuevo desde "¿Olvidaste tu contraseña?".');
     }
     const hash = await cifrar(password);
-    // Se cambia la contraseña, se cierran las sesiones abiertas y el enlace queda usado
-    await pool.query('UPDATE usuarios SET password_hash = ?, sesion_valida_desde = NOW() WHERE id_usuario = ?', [hash, r.id_usuario]);
-    await pool.query('UPDATE restablecimientos SET usado = TRUE WHERE id_usuario = ?', [r.id_usuario]);
+    // Se cambia la contraseña, se cierran las sesiones abiertas y el enlace queda usado.
+    // Abrir el enlace prueba que el correo es suyo: también queda confirmado.
+    await pool.query('UPDATE usuarios SET password_hash = ?, sesion_valida_desde = NOW(), email_verificado = TRUE WHERE id_usuario = ?', [hash, r.id_usuario]);
+    await pool.query("UPDATE restablecimientos SET usado = TRUE WHERE id_usuario = ? AND tipo = 'contrasena'", [r.id_usuario]);
     req.limpiarIntentos();
     cerrarSesion(res);
     await enviarCorreo({
@@ -189,6 +220,91 @@ router.post(
       nota: 'Si tú no hiciste este cambio, pide otro enlace desde "¿Olvidaste tu contraseña?" de inmediato.',
     });
     res.json({ ok: true });
+  })
+);
+
+// ---------------------------------------------------------------- Confirmar correo
+router.post(
+  '/verificar',
+  limitarIntentos,
+  conErrores(async (req, res) => {
+    const token = typeof req.body.token === 'string' ? req.body.token : '';
+    const [[r]] = await pool.query(
+      `SELECT r.id_restablecimiento, r.id_usuario FROM restablecimientos r JOIN usuarios u ON u.id_usuario = r.id_usuario
+        WHERE r.token_hash = ? AND r.tipo = 'correo' AND r.usado = FALSE AND r.expira > NOW() AND u.activo = TRUE`,
+      [huella(token)]
+    );
+    if (!r) {
+      req.registrarFallo();
+      throw new v.ErrorDatos('El enlace ya no es válido (venció o ya se usó). Entra a "Mi cuenta" para pedir otro.');
+    }
+    await pool.query('UPDATE usuarios SET email_verificado = TRUE WHERE id_usuario = ?', [r.id_usuario]);
+    await pool.query("UPDATE restablecimientos SET usado = TRUE WHERE id_usuario = ? AND tipo = 'correo'", [r.id_usuario]);
+    res.json({ ok: true });
+  })
+);
+
+router.post(
+  '/verificar/reenviar',
+  requiere(),
+  conErrores(async (req, res) => {
+    if (correoConfirmado(req.usuario)) return res.json({ ok: true, yaConfirmado: true });
+    if (!puedePedir(`correo:${req.usuario.id_usuario}`)) {
+      return res.status(429).json({ error: 'Ya te enviamos varios correos. Espera una hora antes de pedir otro y revisa tu carpeta de spam.' });
+    }
+    await enviarConfirmacion(req, req.usuario);
+    res.json({ ok: true });
+  })
+);
+
+// ---------------------------------------------------------------- Mi cuenta: contraseña y nombre
+router.put(
+  '/contrasena',
+  requiere(),
+  limitarIntentos,
+  conErrores(async (req, res) => {
+    const actual = typeof req.body.actual === 'string' ? req.body.actual : '';
+    const nueva = typeof req.body.nueva === 'string' ? req.body.nueva : '';
+    if (nueva.length < 8 || nueva.length > 72) throw new v.ErrorDatos('La contraseña nueva debe tener entre 8 y 72 caracteres.');
+    const [[u]] = await pool.query('SELECT password_hash FROM usuarios WHERE id_usuario = ?', [req.usuario.id_usuario]);
+    if (!u || !(await comparar(actual, u.password_hash))) {
+      req.registrarFallo();
+      throw new v.ErrorDatos('Tu contraseña actual no es correcta.');
+    }
+    if (actual === nueva) throw new v.ErrorDatos('La contraseña nueva debe ser distinta a la actual.');
+    req.limpiarIntentos();
+    // Se cierran las sesiones de los demás dispositivos; esta se renueva para que sigas dentro
+    const desde = Math.floor(Date.now() / 1000);
+    await pool.query('UPDATE usuarios SET password_hash = ?, sesion_valida_desde = FROM_UNIXTIME(?) WHERE id_usuario = ?', [
+      await cifrar(nueva),
+      desde,
+      req.usuario.id_usuario,
+    ]);
+    await pool.query("UPDATE restablecimientos SET usado = TRUE WHERE id_usuario = ? AND tipo = 'contrasena'", [req.usuario.id_usuario]);
+    iniciarSesion(res, req.usuario);
+    await enviarCorreo({
+      para: req.usuario.email,
+      asunto: 'Tu contraseña de XplorA se cambió',
+      titulo: 'Contraseña actualizada',
+      saludo: `Hola, ${primerNombre(req.usuario.nombre)}:`,
+      parrafos: [
+        'Cambiaste la contraseña de tu cuenta de XplorA desde "Mi cuenta".',
+        'Por seguridad, cerramos la sesión en tus otros dispositivos.',
+      ],
+      nota: 'Si tú no hiciste este cambio, pide un enlace desde "¿Olvidaste tu contraseña?" de inmediato.',
+    });
+    res.json({ ok: true });
+  })
+);
+
+router.put(
+  '/perfil',
+  requiere(),
+  conErrores(async (req, res) => {
+    const nombre = v.texto(req.body.nombre, { min: 2, max: 100 });
+    if (!nombre) throw new v.ErrorDatos('Escribe tu nombre (mínimo 2 letras).');
+    await pool.query('UPDATE usuarios SET nombre = ? WHERE id_usuario = ?', [nombre, req.usuario.id_usuario]);
+    res.json(publico({ ...req.usuario, nombre }));
   })
 );
 

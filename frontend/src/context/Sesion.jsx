@@ -15,7 +15,7 @@ const recordado = () => {
 };
 const recordar = (u) => {
   try {
-    if (u) localStorage.setItem(CLAVE, JSON.stringify({ id: u.id, nombre: u.nombre, rol: u.rol, email: u.email }));
+    if (u) localStorage.setItem(CLAVE, JSON.stringify({ id: u.id, nombre: u.nombre, rol: u.rol, email: u.email, verificado: u.verificado }));
     else localStorage.removeItem(CLAVE);
   } catch {
     /* almacenamiento no disponible */
@@ -62,6 +62,17 @@ export function SesionProvider({ children }) {
   const entrar = useCallback(async (email, password) => iniciar(await enviar("/api/v1/auth/login", { email, password })), [iniciar]);
   const registrar = useCallback(async (datos) => iniciar(await enviar("/api/v1/auth/registro", datos)), [iniciar]);
 
+  // Cambios en la propia cuenta (nombre, correo confirmado) sin volver a iniciar sesión
+  const actualizar = useCallback((u) => {
+    setUsuario(u);
+    recordar(u);
+  }, []);
+  const refrescar = useCallback(async () => {
+    const u = await leer("/api/v1/auth/yo").catch(() => undefined);
+    if (u !== undefined) actualizar(u);
+    return u;
+  }, [actualizar]);
+
   const salir = useCallback(async () => {
     // Se cierra en la app al momento; el aviso al servidor va detrás
     setUsuario(null);
@@ -70,7 +81,7 @@ export function SesionProvider({ children }) {
     await enviar("/api/v1/auth/logout").catch(() => {});
   }, []);
 
-  return <SesionCtx.Provider value={{ usuario, cargando, entrar, registrar, salir }}>{children}</SesionCtx.Provider>;
+  return <SesionCtx.Provider value={{ usuario, cargando, entrar, registrar, salir, actualizar, refrescar }}>{children}</SesionCtx.Provider>;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

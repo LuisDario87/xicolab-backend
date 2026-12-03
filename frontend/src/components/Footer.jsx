@@ -12,7 +12,7 @@ function Footer() {
 
         <div className="footer-col">
           <h2>Información</h2>
-          <a href="#aviso" onClick={(e) => e.preventDefault()}>Aviso de Privacidad</a>
+          <Link to="/privacidad">Aviso de Privacidad</Link>
         </div>
 
         <div className="footer-col centro">

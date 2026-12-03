@@ -14,6 +14,8 @@ import Login from "./pages/Login";
 import Olvide from "./pages/Olvide";
 import Restablecer from "./pages/Restablecer";
 import MiCuenta from "./pages/MiCuenta";
+import Verificar from "./pages/Verificar";
+import Privacidad from "./pages/Privacidad";
 import PanelAdministrador from "./pages/PanelAdministrador";
 import PanelPrestador from "./pages/PanelPrestador";
 import RequiereRol from "./components/RequiereRol";
@@ -58,6 +60,8 @@ function App() {
             <Route path="/olvide" element={<Olvide />} />
             <Route path="/restablecer" element={<Restablecer />} />
             <Route path="/cuenta" element={<MiCuenta />} />
+            <Route path="/verificar" element={<Verificar />} />
+            <Route path="/privacidad" element={<Privacidad />} />
             <Route path="/administrador" element={<RequiereRol rol="administrador"><PanelAdministrador /></RequiereRol>} />
             <Route path="/prestador" element={<RequiereRol rol="prestador"><PanelPrestador /></RequiereRol>} />
             <Route path="/desarrollador" element={<Navigate to="/administrador" replace />} />
