@@ -22,7 +22,12 @@ function PaginaDestino() {
 
   return (
     <>
-      <Hero imagen={destino.imagen_portada || destino.imagen} titulo={destino.nombre_corto} descripcion={destino.resumen} />
+      <Hero
+        imagen={destino.imagen_portada || destino.imagen}
+        titulo={destino.nombre_corto}
+        volver={{ ruta: `/estados/${destino.estado.slug}`, texto: destino.estado.nombre }}
+        descripcion={destino.resumen}
+      />
 
       <section className="contenedor" aria-label="Categorías">
         {categorias.length === 0 ? (

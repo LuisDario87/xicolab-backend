@@ -17,7 +17,12 @@ function PaginaEstado() {
 
   return (
     <>
-      <Hero imagen={estado.imagen_portada || estado.imagen} titulo={estado.nombre} descripcion={estado.resumen} />
+      <Hero
+        imagen={estado.imagen_portada || estado.imagen}
+        titulo={estado.nombre}
+        volver={{ ruta: "/", texto: "Inicio" }}
+        descripcion={estado.resumen}
+      />
 
       <section className="contenedor" aria-labelledby="t-pueblos">
         <h2 id="t-pueblos" className="titulo-seccion">Pueblos Mágicos</h2>
