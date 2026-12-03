@@ -1,14 +1,17 @@
 import { Link } from "react-router-dom";
+import { useApi } from "../api";
 
-// ⚠️ LLENAR ANTES DE PUBLICAR: quién es el responsable de los datos y a qué correo escribir.
+// El responsable y el correo de contacto vienen del .env del servidor
+// (PRIVACIDAD_RESPONSABLE y PRIVACIDAD_CORREO) para no publicarlos en GitHub.
 // Se recomienda que una persona con conocimientos legales revise este aviso.
-const RESPONSABLE = "el equipo de XplorA";
-const CORREO_CONTACTO = ""; // por ejemplo: privacidad@tudominio.mx
 const ACTUALIZADO = "3 de diciembre de 2026";
 
 // Aviso de privacidad integral (Ley Federal de Protección de Datos Personales en Posesión de los Particulares)
 function Privacidad() {
-  const contacto = CORREO_CONTACTO ? <a href={`mailto:${CORREO_CONTACTO}`}>{CORREO_CONTACTO}</a> : "el correo de contacto de XplorA";
+  const { datos } = useApi("/api/v1/privacidad");
+  const RESPONSABLE = datos?.responsable || "el equipo de XplorA";
+  const correo = datos?.correo;
+  const contacto = correo ? <a href={`mailto:${correo}`}>{correo}</a> : "el correo de contacto de XplorA";
   return (
     <div className="contenedor panel aviso-privacidad">
       <header className="panel-encabezado">

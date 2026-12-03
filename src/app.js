@@ -84,6 +84,10 @@ app.get('/api/v1/version', (req, res) => {
     res.json({ version: m ? m[1] : null });
   });
 });
+// Datos del aviso de privacidad (están en .env para no publicarlos en el repositorio)
+app.get('/api/v1/privacidad', (req, res) => {
+  res.json({ responsable: process.env.PRIVACIDAD_RESPONSABLE || null, correo: process.env.PRIVACIDAD_CORREO || null });
+});
 app.use('/api/v1', require('./routes/contenido'));          // contenido público (lectura)
 app.use('/api/v1/auth', require('./routes/auth'));          // registro, login, logout, yo
 app.use('/api/v1', require('./routes/paneles'));            // administrador y prestador (con sesión)
