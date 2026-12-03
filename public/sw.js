@@ -6,7 +6,7 @@
  * - Nunca guarda rutas privadas de la API (inicio de sesión, administración).
  * Cambia VERSION cuando quieras forzar que los usuarios descarguen todo de nuevo.
  */
-const VERSION = "xplora-v6";
+const VERSION = "xplora-v7";
 const BASE = ["/", "/index.html", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 const API_PUBLICA = /^\/api\/v1\/(estados|destinos)(\/[\w-]+)?$/;
 const RE_IMAGEN = /\/(?:img|images|assets)\/[\w\-/.]+\.(?:webp|png|jpe?g|svg)/g;
@@ -78,6 +78,10 @@ self.addEventListener("activate", (event) => {
 // Un error 5xx (servidor apagado detrás del túnel: 502, MySQL caído: 503...) se trata
 // igual que no tener conexión: se usa la copia guardada si existe.
 const errorDelServidor = (res) => res.status >= 500;
+// Respuesta que no es de XplorA: el túnel privado redirige a la página de inicio de sesión de GitHub
+// (o responde 401/403 sin JSON). Se trata igual que no tener conexión y no se guarda.
+const ajena = (res) => res.redirected && new URL(res.url).origin !== self.location.origin;
+const esJson = (res) => (res.headers.get("content-type") || "").includes("application/json");
 
 // Si la red tarda más que esto y ya hay una copia guardada, se muestra la copia.
 // La petición sigue en segundo plano y, si llega bien, actualiza la copia para la próxima vez.
@@ -108,13 +112,14 @@ function redPrimero(request, claveCache) {
   const clave = claveCache || request;
   return fetch(request)
     .then(async (res) => {
-      if (res.ok) {
+      const nuestra = !ajena(res) && esJson(res);
+      if (res.ok && nuestra) {
         ultimaFalla = 0; // el servidor volvió
         const copia = res.clone();
         caches.open(VERSION).then((c) => c.put(clave, copia));
         return res;
       }
-      if (errorDelServidor(res)) {
+      if (!nuestra || errorDelServidor(res)) {
         marcarFalla();
         return (await caches.match(clave)) || res;
       }
@@ -132,7 +137,7 @@ async function navegar(request) {
   const guardada = () => caches.match("/index.html");
   try {
     const res = await fetch(request);
-    if (errorDelServidor(res)) {
+    if (errorDelServidor(res) || ajena(res) || res.status === 401) {
       marcarFalla();
       return (await guardada()) || res;
     }
@@ -172,7 +177,7 @@ self.addEventListener("fetch", (event) => {
       (guardado) =>
         guardado ||
         fetch(request).then((res) => {
-          if (res.ok) {
+          if (res.ok && !ajena(res)) {
             const copia = res.clone();
             caches.open(VERSION).then((c) => c.put(request, copia));
           }

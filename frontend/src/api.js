@@ -2,12 +2,24 @@ import { useCallback, useEffect, useState } from "react";
 
 // ---------- Errores con mensajes que se entiendan ----------
 const SERVIDOR_APAGADO = "El servidor de XplorA está apagado o no responde en este momento. Inténtalo más tarde.";
+const SIN_ACCESO = "No se pudo conectar con el servidor de XplorA. Inténtalo más tarde.";
+
+// La API de XplorA siempre responde JSON. Si llega otra cosa (por ejemplo, el túnel privado
+// redirige a la página de inicio de sesión de GitHub), la respuesta no viene de nuestro servidor.
+const esDeXplora = (res) =>
+  (res.headers.get("content-type") || "").includes("application/json") &&
+  (!res.redirected || new URL(res.url).origin === window.location.origin);
 
 // Convierte una respuesta con error en un Error con un mensaje claro para el usuario
 async function errorDeRespuesta(res) {
   const cuerpo = await res.json().catch(() => null); // el túnel apagado responde HTML, no JSON
   let mensaje = cuerpo?.error;
   let sinServidor = false;
+  if (!cuerpo && res.status < 500) {
+    // Error que no viene de XplorA (p. ej. 401 del túnel cuando el puerto quedó privado)
+    sinServidor = true;
+    mensaje = SIN_ACCESO;
+  }
   if (res.status >= 500 && (!mensaje || [502, 503, 504].includes(res.status))) {
     sinServidor = true;
     mensaje = cuerpo?.error === "Base de datos no disponible"
@@ -41,6 +53,7 @@ export function obtener(url) {
   const promesa = fetch(url, { headers: { Accept: "application/json" } }).then(
     async (res) => {
       if (!res.ok) throw await errorDeRespuesta(res);
+      if (!esDeXplora(res)) throw Object.assign(new Error(SIN_ACCESO), { sinServidor: true });
       return res.json();
     },
     () => {
@@ -83,6 +96,7 @@ export async function enviar(url, datos, metodo = "POST") {
     throw errorSinRespuesta();
   }
   if (!res.ok) throw await errorDeRespuesta(res);
+  if (!esDeXplora(res)) throw Object.assign(new Error(SIN_ACCESO), { sinServidor: true });
   return res.json().catch(() => null);
 }
 
@@ -152,6 +166,7 @@ export async function leer(url) {
     throw errorSinRespuesta();
   }
   if (!res.ok) throw await errorDeRespuesta(res);
+  if (!esDeXplora(res)) throw Object.assign(new Error(SIN_ACCESO), { sinServidor: true });
   return res.json();
 }
 
