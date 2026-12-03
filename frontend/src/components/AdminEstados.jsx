@@ -112,7 +112,10 @@ function FormularioEstado({ estado, onGuardado, onEliminado }) {
       />
       <label className="casilla">
         <input type="checkbox" name="tiene_portal" defaultChecked={estado?.tiene_portal || false} />
-        <span>Su página está publicada (si no, la tarjeta aparece como "Próximamente").</span>
+        <span>
+          Su página está publicada (si no, la tarjeta aparece como "Próximamente"). Se publica sola en cuanto tenga un pueblo
+          publicado.
+        </span>
       </label>
 
       {msg.texto && <p className={msg.tipo === "ok" ? "form-ok" : "form-error"} role={msg.tipo === "ok" ? "status" : "alert"}>{msg.texto}</p>}

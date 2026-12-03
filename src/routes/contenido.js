@@ -15,11 +15,14 @@ const conErrores = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 
 const aBool = (v) => v === 1 || v === true;
 
+// Un estado tiene página si se marcó como publicado o si ya tiene algún pueblo publicado
+const PORTAL_ESTADO = `(e.tiene_portal OR EXISTS (SELECT 1 FROM destinos dp WHERE dp.id_estado = e.id_estado AND dp.tiene_portal))`;
+
 router.get(
   '/estados',
   conErrores(async (req, res) => {
     const [filas] = await pool.query(
-      'SELECT nombre, slug, imagen, tiene_portal FROM estados ORDER BY nombre'
+      `SELECT e.nombre, e.slug, e.imagen, ${PORTAL_ESTADO} AS tiene_portal FROM estados e ORDER BY e.nombre`
     );
     res.json(filas.map((e) => ({ ...e, tiene_portal: aBool(e.tiene_portal) })));
   })
@@ -29,8 +32,9 @@ router.get(
   '/estados/:slug',
   conErrores(async (req, res) => {
     const [[estado]] = await pool.query(
-      `SELECT id_estado, nombre, slug, imagen, resumen, descripcion, imagen_portada, latitud, longitud, tiene_portal
-         FROM estados WHERE slug = ?`,
+      `SELECT e.id_estado, e.nombre, e.slug, e.imagen, e.resumen, e.descripcion, e.imagen_portada, e.latitud, e.longitud,
+              ${PORTAL_ESTADO} AS tiene_portal
+         FROM estados e WHERE e.slug = ?`,
       [req.params.slug]
     );
     if (!estado) return res.status(404).json({ error: 'Estado no encontrado' });

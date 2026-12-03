@@ -16,7 +16,9 @@ function PaginaDestino() {
 
   const { destino } = datos;
   if (!destino.tiene_portal) return <Navigate to={`/estados/${destino.estado.slug}`} replace />;
-  const categorias = categoriasConContenido(datos.categorias);
+  // Se muestran todas las categorías; las que aún no tienen lugares aparecen como "Próximamente"
+  const conLugares = new Set(categoriasConContenido(datos.categorias).map((c) => c.slug));
+  const categorias = datos.categorias;
 
   return (
     <>
@@ -32,7 +34,7 @@ function PaginaDestino() {
                 key={c.slug}
                 nombre={c.nombre}
                 imagen={c.imagen}
-                ruta={`/destinos/${destino.slug}/${c.slug}`}
+                ruta={conLugares.has(c.slug) ? `/destinos/${destino.slug}/${c.slug}` : null}
                 className={i >= 3 ? "ancha" : ""}
               />
             ))}
