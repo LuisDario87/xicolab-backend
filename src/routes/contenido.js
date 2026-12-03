@@ -78,9 +78,14 @@ router.get(
     const id = destino.id_destino;
 
     const [[categorias], [subcategorias], [atractivos], [imagenes], [accesos], [galerias], [tipos], [resenas]] = await Promise.all([
-      // Fotos y textos propios de este destino (si no tiene, se usa su portada)
+      // Fotos propias de este destino. Si no tiene, se usa la foto "general" de la categoría
+      // (por ahora, la del primer pueblo que tenga una: Xicotepec) y, si tampoco hay, la portada del destino.
       pool.query(
-        `SELECT c.id_categoria, c.nombre, c.slug, c.plantilla, dc.imagen, dc.imagen_portada
+        `SELECT c.id_categoria, c.nombre, c.slug, c.plantilla, dc.imagen, dc.imagen_portada,
+                (SELECT g.imagen FROM destino_categoria g
+                  WHERE g.id_categoria = c.id_categoria AND g.imagen IS NOT NULL ORDER BY g.id_destino LIMIT 1) AS imagen_general,
+                (SELECT g.imagen_portada FROM destino_categoria g
+                  WHERE g.id_categoria = c.id_categoria AND g.imagen_portada IS NOT NULL ORDER BY g.id_destino LIMIT 1) AS portada_general
            FROM categorias c
            LEFT JOIN destino_categoria dc ON dc.id_categoria = c.id_categoria AND dc.id_destino = ?
           ORDER BY c.orden`,
@@ -156,8 +161,8 @@ router.get(
       categorias: categorias.map((c) => ({
         nombre: c.nombre,
         slug: c.slug,
-        imagen: c.imagen || destino.imagen_portada || destino.imagen,
-        imagen_portada: c.imagen_portada || destino.imagen_portada || destino.imagen,
+        imagen: c.imagen || c.imagen_general || destino.imagen_portada || destino.imagen,
+        imagen_portada: c.imagen_portada || c.portada_general || c.imagen_general || destino.imagen_portada || destino.imagen,
         plantilla: c.plantilla,
         subcategorias: (subPor[c.id_categoria] || []).map((s) => ({
           nombre: s.nombre,
