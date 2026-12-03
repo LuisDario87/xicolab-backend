@@ -23,6 +23,8 @@ const { enviarCorreo, urlPublica } = require('../correo');
 const { borrarImagenPrivada } = require('../imagenes');
 
 const router = express.Router();
+// Hash de una contraseña al azar (nadie la conoce), creado una vez al arrancar
+const HASH_FALSO = require('bcryptjs').hashSync(crypto.randomBytes(16).toString('hex'), 10);
 const conErrores = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const publico = (u) => ({ id: u.id_usuario, nombre: u.nombre, email: u.email, rol: u.rol, verificado: correoConfirmado(u) });
 
@@ -106,7 +108,10 @@ router.post(
     const password = typeof req.body.password === 'string' ? req.body.password : '';
     const [[u]] = email ? await pool.query('SELECT * FROM usuarios WHERE email = ?', [email]) : [[null]];
     // Mismo mensaje si no existe el correo o la contraseña es incorrecta (no revela qué correos están registrados)
-    if (!u || !u.activo || !(await comparar(password, u.password_hash))) {
+    // Si el correo no existe se compara igual contra un hash falso: así la respuesta tarda lo mismo
+    // y nadie puede averiguar qué correos están registrados midiendo el tiempo
+    const correcta = await comparar(password, u?.password_hash || HASH_FALSO);
+    if (!u || !u.activo || !correcta) {
       req.registrarFallo();
       return res.status(401).json({ error: 'Correo o contraseña incorrectos.' });
     }

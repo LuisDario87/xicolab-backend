@@ -4,3 +4,6 @@ node_modules/
 public/img/subidas/
 # Fotos de propuestas pendientes (privadas)
 uploads/
+
+# Registros de pruebas del navegador
+.playwright-mcp/

@@ -22,11 +22,12 @@ const cifrar = (password) => bcrypt.hash(password, 10);
 const comparar = (password, hash) => bcrypt.compare(password, hash);
 
 function iniciarSesion(res, usuario) {
-  const token = jwt.sign({ id: usuario.id_usuario, rol: usuario.rol }, SECRETO, { expiresIn: `${DURACION_DIAS}d` });
+  const token = jwt.sign({ id: usuario.id_usuario, rol: usuario.rol }, SECRETO, { algorithm: 'HS256', expiresIn: `${DURACION_DIAS}d` });
   res.cookie(COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    // Con HTTPS (túnel u hosting) la cookie solo viaja cifrada
+    secure: process.env.NODE_ENV === 'production' || Boolean(res.req?.secure),
     maxAge: DURACION_DIAS * 24 * 60 * 60 * 1000,
     path: '/',
   });
@@ -41,7 +42,7 @@ function leerSesion(req, res, next) {
   const token = req.cookies?.[COOKIE];
   if (token) {
     try {
-      const datos = jwt.verify(token, SECRETO);
+      const datos = jwt.verify(token, SECRETO, { algorithms: ['HS256'] });
       req.sesion = { id: datos.id, rol: datos.rol, iat: datos.iat };
     } catch {
       cerrarSesion(res); // token vencido o alterado

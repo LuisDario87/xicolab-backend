@@ -1,9 +1,9 @@
 const express = require('express');
-const cors = require('cors');
 const path = require('path');
 const cookieParser = require('cookie-parser');
 require('dotenv').config();
 const { leerSesion } = require('./auth');
+const { cabeceras, mismoOrigen, limitarEscrituras } = require('./seguridad');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -12,8 +12,11 @@ const PORT = process.env.PORT || 5000;
 // (importante para el límite de intentos de inicio de sesión)
 app.set('trust proxy', 'loopback');
 
-// Middlewares globales
-app.use(cors());
+// No anunciar qué programa usa el servidor
+app.disable('x-powered-by');
+
+// Middlewares globales. Sin CORS: la app y la API viven en la misma dirección.
+app.use(cabeceras);
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
@@ -29,53 +32,13 @@ app.use(express.static(path.join(__dirname, '../public'), {
   }
 }));
 
-app.get('/api/v1/health', (req, res) => {
-  res.status(200).json({
-    status: 'online',
-    message: 'API REST XicoLab operando',
-    pwaCapabilities: {
-      manifestServed: true,
-      offlineSyncSupported: true,
-      serviceWorkerSupport: 'active'
-    },
-    timestamp: new Date().toISOString()
-  });
-});
-
-app.post('/api/v1/sync', (req, res) => {
-  const { syncQueue } = req.body;
-
-  if (!syncQueue || !Array.isArray(syncQueue)) {
-    return res.status(400).json({
-      success: false,
-      error: 'Formato inválido. Se requiere un arreglo syncQueue'
-    });
-  }
-
-  console.log(`[PWA Sync] Procesando ${syncQueue.length} registros offline acumulados...`);
-
-  const procesados = syncQueue.map(item => ({
-    idLocal: item.idLocal || null,
-    estado: 'sincronizado',
-    fechaProcesado: new Date().toISOString()
-  }));
-
-  return res.status(200).json({
-    success: true,
-    message: 'Sincronización de datos offline completada exitosamente',
-    resumen: {
-      recibidos: syncQueue.length,
-      procesados: procesados.length
-    },
-    detalles: procesados
-  });
-});
+app.get('/api/v1/health', (req, res) => res.json({ status: 'online' }));
 
 // API (MySQL). Sin caché HTTP: el service worker de la PWA decide qué guardar.
 app.use('/api/v1', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-cache');
   next();
-}, leerSesion);
+}, mismoOrigen, limitarEscrituras, leerSesion);
 // Versión publicada de la PWA (nombre del bundle JS en public/index.html).
 // La app la compara con la que tiene cargada para ofrecer "Actualizar" cuando hay una nueva.
 app.get('/api/v1/version', (req, res) => {
@@ -100,10 +63,11 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta de API no enco
 // Errores de la API
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
+  // Datos demasiado grandes o JSON mal formado (los mensajes originales vienen en inglés y con detalles internos)
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Datos inválidos.' });
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Los datos enviados son demasiado grandes.' });
   // Errores esperados (datos inválidos, no encontrado): se muestran al usuario
   if (err.status && err.status < 500) return res.status(err.status).json({ error: err.message });
-  // JSON mal formado
-  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Datos inválidos' });
 
   console.error('[API]', err.code || '', err.message);
   if (['ER_TABLEACCESS_DENIED_ERROR', 'ER_COLUMNACCESS_DENIED_ERROR'].includes(err.code)) {

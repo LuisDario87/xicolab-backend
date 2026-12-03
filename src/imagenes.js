@@ -13,6 +13,8 @@ const { ErrorDatos } = require('./validar');
 
 const CARPETA = path.join(__dirname, '../public/img/subidas');
 const URL_BASE = '/img/subidas';
+// Hasta 100 megapíxeles (más que cualquier foto de celular común)
+const MAX_PIXELES = 100 * 1000 * 1000;
 const FORMATOS = new Set(['jpeg', 'png', 'webp', 'gif', 'avif', 'heif', 'tiff']);
 
 // Solo una imagen por petición, máximo 8 MB, y solo los campos de texto que esperamos
@@ -77,14 +79,15 @@ const rutaPrivada = (archivo) => {
 async function prepararImagen(archivo, nombre, { privada = false } = {}) {
   let meta;
   try {
-    meta = await sharp(archivo.buffer).metadata();
+    meta = await sharp(archivo.buffer, { limitInputPixels: false }).metadata(); // solo lee el encabezado; el tamaño se revisa abajo
   } catch {
     throw new ErrorDatos('El archivo no es una imagen válida.');
   }
   if (!FORMATOS.has(meta.format)) throw new ErrorDatos('Formato no permitido. Usa JPG, PNG, WebP o GIF.');
+  if ((meta.width || 0) * (meta.height || 0) > MAX_PIXELES) throw new ErrorDatos('La imagen es demasiado grande (más de 100 megapíxeles). Usa una más pequeña.');
   if ((meta.width || 0) < 200 || (meta.height || 0) < 150) throw new ErrorDatos('La imagen es muy pequeña (mínimo 200 × 150 píxeles).');
 
-  const buffer = await sharp(archivo.buffer, { animated: false })
+  const buffer = await sharp(archivo.buffer, { animated: false, limitInputPixels: MAX_PIXELES })
     .rotate() // respeta la orientación de las fotos de celular
     .resize({ width: 1200, withoutEnlargement: true })
     .webp({ quality: 76 })
