@@ -44,6 +44,25 @@ function cabeceras(req, res, next) {
 const ORIGENES_DESARROLLO = new Set(['http://localhost:5173', 'http://127.0.0.1:5173']);
 const LECTURA = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+// Direcciones que son la propia app. El túnel de VS Code (y muchos hostings) reenvían las peticiones
+// a localhost, así que además del Host se aceptan la dirección pública (APP_URL) y la que reporta el proxy.
+const hostDeUrl = (u) => {
+  try {
+    return new URL(u).host;
+  } catch {
+    return '';
+  }
+};
+function hostsPropios(req) {
+  const hosts = new Set([req.get('host'), hostDeUrl(process.env.APP_URL)]);
+  for (const cab of ['x-forwarded-host', 'x-original-host']) {
+    for (const h of String(req.get(cab) || '').split(',')) hosts.add(h.trim());
+  }
+  hosts.delete('');
+  hosts.delete(undefined);
+  return hosts;
+}
+
 function mismoOrigen(req, res, next) {
   if (LECTURA.has(req.method)) return next();
   const origen = req.get('origin');
@@ -54,7 +73,7 @@ function mismoOrigen(req, res, next) {
     } catch {
       /* origen inválido */
     }
-    const permitido = host === hostDe(req) || (process.env.NODE_ENV !== 'production' && ORIGENES_DESARROLLO.has(origen));
+    const permitido = hostsPropios(req).has(host) || (process.env.NODE_ENV !== 'production' && ORIGENES_DESARROLLO.has(origen));
     if (!permitido) return res.status(403).json({ error: 'Solicitud no permitida.' });
   } else if (req.get('sec-fetch-site') === 'cross-site') {
     return res.status(403).json({ error: 'Solicitud no permitida.' });
