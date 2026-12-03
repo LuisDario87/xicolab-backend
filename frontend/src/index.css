@@ -72,6 +72,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 img { max-width: 100%; display: block; }
+/* ---- Que nada sea más ancho que la pantalla del celular ---- */
+html, body { overflow-x: clip; }             /* red de seguridad: sin espacio sobrante al alejar con los dedos */
+fieldset { min-width: 0; }                   /* los recuadros con borde se pueden achicar (Safari/iOS) */
+input, select, textarea, iframe, video { max-width: 100%; }
+/* Textos largos sin espacios (correos, enlaces) se parten en vez de estirar la página */
+p, li, dd, dt, h1, h2, h3, h4, small, strong, span, label, legend, figcaption, blockquote { overflow-wrap: anywhere; }
 button { font: inherit; cursor: pointer; }
 a { color: inherit; }
 main { display: block; min-height: 60vh; outline: none; }
@@ -298,7 +304,7 @@ main { display: block; min-height: 60vh; outline: none; }
 :root[data-theme="dark"] .accion svg { fill: #000; }
 
 .galeria {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px;
   background: var(--surface); border-radius: 40px; padding: 16px; margin: 10px 0 40px;
 }
 .galeria img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 18px; }
@@ -459,12 +465,12 @@ a.user-button { text-decoration: none; display: inline-block; }
 }
 .formulario textarea { resize: vertical; }
 .formulario input:focus, .formulario select:focus, .formulario textarea:focus { outline: 3px solid #f8b500; outline-offset: 1px; border-color: var(--primary); }
-.dos-formularios { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; align-items: start; }
+.dos-formularios { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 22px; align-items: start; }
 .dos-formularios .panel-tarjeta { margin-bottom: 0; }
 .dos-formularios h2 { color: var(--heading); }
 .grupo-plantillas { grid-template-columns: 1fr; }
 .fila-seccion { display: flex; gap: 10px; align-items: center; width: 100%; flex-wrap: wrap; }
-.fila-seccion input { flex: 1; min-width: 160px; }
+.fila-seccion input { flex: 1; min-width: min(160px, 100%); }
 .fila-seccion .enlace:disabled { opacity: .35; cursor: not-allowed; text-decoration: none; }
 .etiqueta-uso { font-size: .8rem; background: #fff1c2; color: #6b4e00; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
 .selector-registro { margin-bottom: 18px; }
@@ -484,9 +490,9 @@ a.user-button { text-decoration: none; display: inline-block; }
 .ojito svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .formulario .casilla { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 400; color: var(--text); }
 .formulario .casilla input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--primary); flex-shrink: 0; }
-.fila-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.fila-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; }
 .grupo-casillas { border: 2px solid color-mix(in srgb, var(--primary) 25%, transparent); border-radius: 14px; padding: 12px 14px;
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px; }
 .grupo-casillas legend { font-weight: 700; color: var(--heading); padding: 0 6px; }
 .grupo-casillas .casilla { align-items: center; }
 .grupo-casillas img { width: 32px; height: 32px; background: #fff; border-radius: 8px; padding: 2px; }
@@ -510,7 +516,7 @@ a.user-button { text-decoration: none; display: inline-block; }
 
 /* ================= MENÚ DEL USUARIO ================= */
 .menu-usuario { position: relative; }
-.menu-usuario-lista { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; min-width: 250px;
+.menu-usuario-lista { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; min-width: min(250px, calc(100vw - 24px));
   background: var(--surface-2); color: var(--text); border-radius: 18px; padding: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.35);
   display: flex; flex-direction: column; gap: 8px; }
 .menu-usuario-quien { display: flex; flex-direction: column; padding: 4px 6px 8px; border-bottom: 1px solid color-mix(in srgb, var(--text) 15%, transparent); }
@@ -552,7 +558,7 @@ a.user-button { text-decoration: none; display: inline-block; }
 .estado-etiqueta.pendiente { background: #fff1c2; color: #6b4e00; }
 .estado-etiqueta.aprobada { background: #d8f0da; color: #1d5b22; }
 .estado-etiqueta.rechazada { background: #f6d5cf; color: #8a1c0b; }
-.propuesta-datos { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 0; }
+.propuesta-datos { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 4px 14px; margin: 10px 0; }
 .propuesta-datos dt { font-weight: 700; }
 .propuesta-foto { margin: 6px 0 12px; }
 .propuesta-foto img { width: min(360px, 100%); aspect-ratio: 451 / 284; object-fit: cover; border-radius: 16px; background: #e7e2d6; }
