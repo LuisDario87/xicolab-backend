@@ -454,6 +454,13 @@ a.user-button { text-decoration: none; display: inline-block; }
 :root[data-theme="dark"] .cuenta-pestanas button.activa { background: #fff; color: #000; }
 .cuenta-nota { text-align: center; margin-top: 16px; }
 .cuenta-nota.pequena { font-size: .9rem; margin-top: 8px; }
+.cuenta-titulo { text-align: center; color: var(--heading); font-size: 1.5rem; margin: 0 0 16px; }
+.boton-bloque { display: block; text-align: center; text-decoration: none; margin-top: 14px; }
+a.boton-salir { display: block; text-decoration: none; }
+.zona-peligro { border: 2px solid #c62828; }
+.zona-peligro h2 { color: #c62828; }
+:root[data-theme="dark"] .zona-peligro h2 { color: #ff8a80; }
+.lista-simple { padding-left: 22px; margin: 8px 0 14px; }
 .enlace { border: 0; background: none; color: var(--heading); font-weight: 700; text-decoration: underline; padding: 0; }
 
 /* ================= FORMULARIOS ================= */

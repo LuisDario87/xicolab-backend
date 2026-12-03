@@ -11,6 +11,9 @@ import PaginaDestino from "./pages/PaginaDestino";
 import Categoria from "./pages/Categoria";
 import Acerca from "./pages/Acerca";
 import Login from "./pages/Login";
+import Olvide from "./pages/Olvide";
+import Restablecer from "./pages/Restablecer";
+import MiCuenta from "./pages/MiCuenta";
 import PanelAdministrador from "./pages/PanelAdministrador";
 import PanelPrestador from "./pages/PanelPrestador";
 import RequiereRol from "./components/RequiereRol";
@@ -52,6 +55,9 @@ function App() {
             <Route path="/destinos/:destino/:categoria/:sub" element={<Categoria />} />
             <Route path="/acerca" element={<Acerca />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/olvide" element={<Olvide />} />
+            <Route path="/restablecer" element={<Restablecer />} />
+            <Route path="/cuenta" element={<MiCuenta />} />
             <Route path="/administrador" element={<RequiereRol rol="administrador"><PanelAdministrador /></RequiereRol>} />
             <Route path="/prestador" element={<RequiereRol rol="prestador"><PanelPrestador /></RequiereRol>} />
             <Route path="/desarrollador" element={<Navigate to="/administrador" replace />} />

@@ -40,6 +40,11 @@ GRANT DELETE ON xicolab_db.destino_categoria     TO 'xplora_app'@'localhost';
 GRANT DELETE ON xicolab_db.destino_subcategoria  TO 'xplora_app'@'localhost';
 GRANT DELETE ON xicolab_db.imagenes_subcategoria TO 'xplora_app'@'localhost';
 
+-- "Olvidé mi contraseña" y borrar cuenta (migración 008)
+GRANT INSERT, UPDATE, DELETE ON xicolab_db.restablecimientos TO 'xplora_app'@'localhost';
+GRANT DELETE ON xicolab_db.usuarios   TO 'xplora_app'@'localhost';
+GRANT DELETE ON xicolab_db.propuestas TO 'xplora_app'@'localhost';
+
 FLUSH PRIVILEGES;
 
 -- Para revisar:  SHOW GRANTS FOR 'xplora_app'@'localhost';

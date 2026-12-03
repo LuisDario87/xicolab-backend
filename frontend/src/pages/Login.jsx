@@ -101,6 +101,11 @@ function Login() {
           </button>
         </form>
 
+        {modo === "entrar" && (
+          <p className="cuenta-nota pequena">
+            <Link to="/olvide">¿Olvidaste tu contraseña?</Link>
+          </p>
+        )}
         <p className="cuenta-nota">
           {modo === "entrar" ? "¿No tienes cuenta? " : "¿Ya tienes cuenta? "}
           <button className="enlace" onClick={() => cambiar(modo === "entrar" ? "registro" : "entrar")}>

@@ -42,7 +42,7 @@ function leerSesion(req, res, next) {
   if (token) {
     try {
       const datos = jwt.verify(token, SECRETO);
-      req.sesion = { id: datos.id, rol: datos.rol };
+      req.sesion = { id: datos.id, rol: datos.rol, iat: datos.iat };
     } catch {
       cerrarSesion(res); // token vencido o alterado
     }
@@ -50,14 +50,34 @@ function leerSesion(req, res, next) {
   next();
 }
 
+// Carga el usuario de la sesión y comprueba que la sesión siga siendo válida:
+// la cuenta existe, está activa y la sesión se inició después del último cambio de contraseña.
+// Devuelve el usuario o null.
+async function usuarioDeSesion(sesion) {
+  if (!sesion) return null;
+  const pool = require('./db');
+  let u;
+  try {
+    [[u]] = await pool.query(
+      'SELECT id_usuario, nombre, email, rol, activo, sesion_valida_desde FROM usuarios WHERE id_usuario = ?',
+      [sesion.id]
+    );
+  } catch (err) {
+    if (err.code !== 'ER_BAD_FIELD_ERROR') throw err; // migración 008 aún no aplicada
+    [[u]] = await pool.query('SELECT id_usuario, nombre, email, rol, activo FROM usuarios WHERE id_usuario = ?', [sesion.id]);
+  }
+  if (!u || !u.activo) return null;
+  if (u.sesion_valida_desde && sesion.iat * 1000 < new Date(u.sesion_valida_desde).getTime()) return null;
+  return u;
+}
+
 // Exige sesión iniciada y, opcionalmente, uno de los roles indicados.
 // El rol se vuelve a leer de la base: si a alguien le quitan el permiso, aplica de inmediato.
 const requiere = (...roles) => async (req, res, next) => {
   try {
     if (!req.sesion) return res.status(401).json({ error: 'Inicia sesión para continuar' });
-    const pool = require('./db');
-    const [[u]] = await pool.query('SELECT id_usuario, nombre, rol, activo FROM usuarios WHERE id_usuario = ?', [req.sesion.id]);
-    if (!u || !u.activo) {
+    const u = await usuarioDeSesion(req.sesion);
+    if (!u) {
       cerrarSesion(res);
       return res.status(401).json({ error: 'Inicia sesión para continuar' });
     }
@@ -86,4 +106,4 @@ function limitarIntentos(req, res, next) {
   next();
 }
 
-module.exports = { cifrar, comparar, iniciarSesion, cerrarSesion, leerSesion, requiere, limitarIntentos };
+module.exports = { cifrar, comparar, iniciarSesion, cerrarSesion, leerSesion, requiere, limitarIntentos, usuarioDeSesion };

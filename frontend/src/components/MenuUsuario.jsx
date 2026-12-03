@@ -61,6 +61,9 @@ function MenuUsuario() {
               💡 Proponer mi negocio
             </Link>
           )}
+          <Link role="menuitem" to="/cuenta" className="boton-salir" onClick={() => setAbierto(false)}>
+            👤 Mi cuenta
+          </Link>
           <button role="menuitem" className="boton-salir" onClick={cerrar}>
             Cerrar sesión
           </button>

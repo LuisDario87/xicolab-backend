@@ -110,6 +110,7 @@ CREATE DATABASE IF NOT EXISTS xicolab_db CHARACTER SET utf8mb4 COLLATE utf8mb4_u
 USE xicolab_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS restablecimientos;
 DROP TABLE IF EXISTS opiniones;
 DROP TABLE IF EXISTS propuestas;
 DROP TABLE IF EXISTS usuarios;
@@ -218,7 +219,19 @@ CREATE TABLE usuarios (
     rol             ENUM('usuario', 'prestador', 'administrador') NOT NULL DEFAULT 'usuario',
     activo          BOOLEAN NOT NULL DEFAULT TRUE,
     fecha_creacion  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    ultimo_acceso   TIMESTAMP NULL
+    ultimo_acceso   TIMESTAMP NULL,
+    sesion_valida_desde TIMESTAMP NULL     -- al cambiar la contraseña se cierran las sesiones anteriores
+) ENGINE=InnoDB;
+
+-- Enlaces de "olvidé mi contraseña" (solo su huella SHA-256; duran 30 min y sirven una vez)
+CREATE TABLE restablecimientos (
+    id_restablecimiento  INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario           INT NOT NULL,
+    token_hash           CHAR(64) NOT NULL UNIQUE,
+    expira               DATETIME NOT NULL,
+    usado                BOOLEAN NOT NULL DEFAULT FALSE,
+    fecha_creacion       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Lugares, negocios y festividades que se muestran en cada subcategoría
