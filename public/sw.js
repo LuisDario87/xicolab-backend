@@ -156,6 +156,34 @@ async function navegar(request) {
   }
 }
 
+// Botón "Actualizar" de la app: trae la página nueva directo del servidor, reemplaza la copia
+// guardada y borra los datos guardados de la API para que se pidan de nuevo. Así el recargado
+// no muestra la versión vieja aunque la red esté lenta (datos móviles).
+self.addEventListener("message", (event) => {
+  if (event.data !== "actualizar") return;
+  const responder = (r) => event.ports[0]?.postMessage(r);
+  event.waitUntil(
+    (async () => {
+      try {
+        const res = await fetch("/index.html", { cache: "no-store" });
+        const html = await res.text();
+        if (!res.ok || ajena(res) || !html.includes('id="root"')) return responder("sin-servidor");
+        const cache = await caches.open(VERSION);
+        const pagina = () => new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+        await cache.put("/index.html", pagina());
+        await cache.put("/", pagina());
+        for (const req of await cache.keys()) {
+          if (new URL(req.url).pathname.startsWith("/api/")) await cache.delete(req);
+        }
+        ultimaFalla = 0;
+        responder("listo");
+      } catch {
+        responder("sin-servidor");
+      }
+    })()
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);

@@ -7,9 +7,32 @@ const versionActual = () =>
 
 const CADA_MS = 60 * 1000; // cada minuto (y al volver a la app)
 
+// Le pide al service worker que reemplace la copia guardada por la versión nueva y luego recarga.
+// Sin esto, con red lenta el recargado podía volver a mostrar la versión vieja guardada.
+async function actualizar() {
+  try {
+    const sw = navigator.serviceWorker;
+    const reg = await sw?.getRegistration();
+    await reg?.update().catch(() => {}); // por si también cambió el service worker
+    if (sw?.controller) {
+      await new Promise((listo) => {
+        const canal = new MessageChannel();
+        canal.port1.onmessage = listo;
+        sw.addEventListener("controllerchange", listo, { once: true }); // llegó un service worker nuevo: ya trae todo fresco
+        sw.controller.postMessage("actualizar", [canal.port2]);
+        setTimeout(listo, 6000);
+      });
+    }
+  } catch {
+    /* si algo falla, se recarga igual */
+  }
+  window.location.reload();
+}
+
 // Muestra "Hay una nueva versión" cuando el servidor tiene una compilación más nueva que la cargada
 function AvisoActualizacion() {
   const [hayNueva, setHayNueva] = useState(false);
+  const [actualizando, setActualizando] = useState(false);
 
   useEffect(() => {
     const actual = versionActual();
@@ -39,7 +62,15 @@ function AvisoActualizacion() {
   return (
     <div className="aviso-actualizacion" role="status">
       <span>Hay una nueva versión de XplorA.</span>
-      <button onClick={() => window.location.reload()}>Actualizar</button>
+      <button
+        onClick={() => {
+          setActualizando(true);
+          actualizar();
+        }}
+        disabled={actualizando}
+      >
+        {actualizando ? "Actualizando…" : "Actualizar"}
+      </button>
       <button className="cerrar" onClick={() => setHayNueva(false)} aria-label="Cerrar aviso">×</button>
     </div>
   );
