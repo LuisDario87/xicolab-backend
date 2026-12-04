@@ -11,7 +11,8 @@ const multer = require('multer');
 const sharp = require('sharp');
 const { ErrorDatos } = require('./validar');
 
-const CARPETA = path.join(__dirname, '../public/img/subidas');
+// En un hosting se apuntan a un disco permanente (volumen) con DIR_SUBIDAS y DIR_PRIVADAS
+const CARPETA = process.env.DIR_SUBIDAS || path.join(__dirname, '../public/img/subidas');
 const URL_BASE = '/img/subidas';
 // Hasta 100 megapíxeles (más que cualquier foto de celular común)
 const MAX_PIXELES = 100 * 1000 * 1000;
@@ -66,7 +67,7 @@ const slug = (s) =>
     .slice(0, 50) || 'foto';
 
 // Fotos de propuestas pendientes: carpeta PRIVADA (fuera de public/, no se puede abrir por internet)
-const PRIVADA = path.join(__dirname, '../uploads/propuestas');
+const PRIVADA = process.env.DIR_PRIVADAS || path.join(__dirname, '../uploads/propuestas');
 const NOMBRE_VALIDO = /^[a-z0-9-]+\.webp$/;
 
 const rutaPrivada = (archivo) => {

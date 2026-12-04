@@ -8,9 +8,12 @@ const { cabeceras, mismoOrigen, limitarEscrituras } = require('./seguridad');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// El túnel de VS Code reenvía desde localhost: así req.ip es la IP real del visitante
-// (importante para el límite de intentos de inicio de sesión)
-app.set('trust proxy', 'loopback');
+// Proxy de confianza, para que req.ip sea la IP real del visitante (límite de intentos)
+// y req.secure sepa si se entró por HTTPS (cookie segura).
+// - Túnel de VS Code (por defecto): reenvía desde localhost -> 'loopback'
+// - Hosting (Railway, Render, etc.): TRUST_PROXY=1 (un proxy delante)
+const confianza = process.env.TRUST_PROXY || 'loopback';
+app.set('trust proxy', /^\d+$/.test(confianza) ? Number(confianza) : confianza);
 
 // No anunciar qué programa usa el servidor
 app.disable('x-powered-by');
@@ -19,6 +22,11 @@ app.disable('x-powered-by');
 app.use(cabeceras);
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
+
+// Fotos subidas desde el panel: en un hosting viven en un disco permanente (DIR_SUBIDAS)
+if (process.env.DIR_SUBIDAS) {
+  app.use('/img/subidas', express.static(process.env.DIR_SUBIDAS, { maxAge: '7d' }));
+}
 
 app.use(express.static(path.join(__dirname, '../public'), {
   maxAge: '1d', 

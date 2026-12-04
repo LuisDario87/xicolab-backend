@@ -12,6 +12,8 @@ const pool = mysql.createPool({
   connectionLimit: 10,
   // DECIMAL (latitud/longitud) como número y no como texto
   decimalNumbers: true,
+  // Algunos proveedores de MySQL en la nube exigen conexión cifrada: DB_SSL=1
+  ...(process.env.DB_SSL === '1' ? { ssl: { rejectUnauthorized: true } } : {}),
 });
 
 module.exports = pool;

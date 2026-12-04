@@ -11,12 +11,11 @@
  *   POST /api/v1/prestador/propuestas             -> enviar una propuesta (multipart, foto opcional en carpeta privada)
  *   GET  /api/v1/propuestas/:id/imagen            -> foto privada (administrador o el prestador dueño)
  */
-const path = require('path');
 const express = require('express');
 const pool = require('../db');
 const { requiere, requiereCorreoConfirmado } = require('../auth');
 const v = require('../validar');
-const { recibirImagen, prepararImagen, guardarImagen, borrarImagen, rutaPrivada, publicarImagenPrivada, borrarImagenPrivada } = require('../imagenes');
+const { recibirImagen, prepararImagen, guardarImagen, borrarImagen, borrarSubidaPorUrl, rutaPrivada, publicarImagenPrivada, borrarImagenPrivada } = require('../imagenes');
 
 const router = express.Router();
 const conErrores = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -213,7 +212,7 @@ router.delete(
       return { nombre: a.nombre, subidas: imgs.map((i) => i.url).filter((u) => u.startsWith('/img/subidas/')) };
     });
     // Solo se borran del disco las fotos subidas desde el panel (las originales del diseño se conservan)
-    await Promise.all(subidas.map((url) => borrarImagen({ ruta: path.join(__dirname, '../../public', url) })));
+    await Promise.all(subidas.map((url) => borrarSubidaPorUrl(url)));
     console.log(`[Panel] ${req.usuario.nombre} eliminó el lugar #${id} "${nombre}"`);
     res.json({ ok: true, nombre });
   })
