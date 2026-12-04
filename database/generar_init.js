@@ -110,6 +110,7 @@ CREATE DATABASE IF NOT EXISTS xicolab_db CHARACTER SET utf8mb4 COLLATE utf8mb4_u
 USE xicolab_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS fotos;
 DROP TABLE IF EXISTS restablecimientos;
 DROP TABLE IF EXISTS opiniones;
 DROP TABLE IF EXISTS propuestas;
@@ -234,6 +235,15 @@ CREATE TABLE restablecimientos (
     usado                BOOLEAN NOT NULL DEFAULT FALSE,
     fecha_creacion       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Fotos subidas guardadas en la base (solo en el hosting, con FOTOS_EN_BD=1)
+CREATE TABLE fotos (
+    archivo         VARCHAR(80) NOT NULL,
+    privada         BOOLEAN NOT NULL DEFAULT FALSE,
+    datos           MEDIUMBLOB NOT NULL,
+    fecha_creacion  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (archivo, privada)
 ) ENGINE=InnoDB;
 
 -- Lugares, negocios y festividades que se muestran en cada subcategoría

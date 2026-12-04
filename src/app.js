@@ -4,6 +4,7 @@ const cookieParser = require('cookie-parser');
 require('dotenv').config();
 const { leerSesion } = require('./auth');
 const { cabeceras, mismoOrigen, limitarEscrituras } = require('./seguridad');
+const { enviarFoto, FOTOS_EN_BD } = require('./imagenes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -23,7 +24,23 @@ app.use(cabeceras);
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
-// Fotos subidas desde el panel: en un hosting viven en un disco permanente (DIR_SUBIDAS)
+// Fotos subidas desde el panel guardadas en la base (hosting sin disco permanente: FOTOS_EN_BD=1).
+// Si no está en la base, sigue a la carpeta public/ (fotos que ya venían con la app).
+if (FOTOS_EN_BD) {
+  app.get('/img/subidas/:archivo', async (req, res, next) => {
+    try {
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+      if (!(await enviarFoto(res, req.params.archivo, { privada: false }))) {
+        res.removeHeader('Cache-Control');
+        next();
+      }
+    } catch (err) {
+      next(err);
+    }
+  });
+}
+
+// Fotos subidas desde el panel: en un hosting con disco permanente viven ahí (DIR_SUBIDAS)
 if (process.env.DIR_SUBIDAS) {
   app.use('/img/subidas', express.static(process.env.DIR_SUBIDAS, { maxAge: '7d' }));
 }

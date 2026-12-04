@@ -1,0 +1,47 @@
+# Configuración para Render (plan gratis). Render la lee al crear el servicio con "New → Blueprint".
+# Los valores con sync: false se escriben a mano en el panel de Render (nunca van en GitHub).
+services:
+  - type: web
+    name: xplora
+    runtime: node
+    plan: free
+    branch: pwa-xplora
+    # La PWA ya va compilada en public/ (no hace falta compilar el frontend en Render)
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/app.js
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: FOTOS_EN_BD
+        value: "1"
+      - key: DB_SSL
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      # Base de datos (TiDB Cloud → Connect)
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: xicolab_db
+      # Correo (Brevo → SMTP & API → API Keys)
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      # Dirección de la app en Render, por ejemplo https://xplora.onrender.com
+      - key: APP_URL
+        sync: false
+      # Aviso de privacidad
+      - key: PRIVACIDAD_RESPONSABLE
+        sync: false
+      - key: PRIVACIDAD_CORREO
+        sync: false

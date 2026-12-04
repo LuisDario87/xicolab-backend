@@ -45,6 +45,9 @@ GRANT INSERT, UPDATE, DELETE ON xicolab_db.restablecimientos TO 'xplora_app'@'lo
 GRANT DELETE ON xicolab_db.usuarios   TO 'xplora_app'@'localhost';
 GRANT DELETE ON xicolab_db.propuestas TO 'xplora_app'@'localhost';
 
+-- Fotos guardadas en la base, solo en el hosting (migración 010)
+GRANT INSERT, DELETE ON xicolab_db.fotos TO 'xplora_app'@'localhost';
+
 FLUSH PRIVILEGES;
 
 -- Para revisar:  SHOW GRANTS FOR 'xplora_app'@'localhost';

@@ -3,6 +3,8 @@
  * - Se reciben en memoria (máx. 8 MB) y se comprueba que de verdad sean imágenes.
  * - Se optimizan igual que las del Figma: WebP, máximo 1200 px de ancho.
  * - Se guardan en public/img/subidas/ y en la base solo se guarda su ruta.
+ * - En un hosting sin disco permanente (Render gratis) se usa FOTOS_EN_BD=1: el archivo
+ *   se guarda en la tabla "fotos" y se sirve desde ahí con la misma dirección /img/subidas/...
  */
 const fs = require('fs/promises');
 const path = require('path');
@@ -10,6 +12,9 @@ const crypto = require('crypto');
 const multer = require('multer');
 const sharp = require('sharp');
 const { ErrorDatos } = require('./validar');
+const pool = require('./db');
+
+const EN_BD = process.env.FOTOS_EN_BD === '1';
 
 // En un hosting se apuntan a un disco permanente (volumen) con DIR_SUBIDAS y DIR_PRIVADAS
 const CARPETA = process.env.DIR_SUBIDAS || path.join(__dirname, '../public/img/subidas');
@@ -44,7 +49,7 @@ const recibirDosImagenes = conMensajes(subidaDoble);
 // Borra del disco una foto pública, solo si se subió desde el panel (las del diseño se conservan)
 async function borrarSubidaPorUrl(url) {
   if (typeof url === 'string' && /^\/img\/subidas\/[a-z0-9-]+\.webp$/.test(url)) {
-    await fs.unlink(path.join(CARPETA, path.basename(url))).catch(() => {});
+    await borrarImagen({ archivo: path.basename(url), privada: false, ruta: path.join(CARPETA, path.basename(url)) });
   }
 }
 
@@ -95,29 +100,65 @@ async function prepararImagen(archivo, nombre, { privada = false } = {}) {
     .toBuffer();
   const archivoFinal = `${slug(nombre)}-${crypto.randomBytes(4).toString('hex')}.webp`;
   return privada
-    ? { buffer, archivo: archivoFinal, ruta: rutaPrivada(archivoFinal) }
-    : { buffer, archivo: archivoFinal, url: `${URL_BASE}/${archivoFinal}`, ruta: path.join(CARPETA, archivoFinal) };
+    ? { buffer, archivo: archivoFinal, privada: true, ruta: rutaPrivada(archivoFinal) }
+    : { buffer, archivo: archivoFinal, privada: false, url: `${URL_BASE}/${archivoFinal}`, ruta: path.join(CARPETA, archivoFinal) };
 }
 
 async function guardarImagen(img) {
+  if (EN_BD) {
+    await pool.query('INSERT INTO fotos (archivo, privada, datos) VALUES (?, ?, ?)', [img.archivo, img.privada ? 1 : 0, img.buffer]);
+    return;
+  }
   await fs.mkdir(path.dirname(img.ruta), { recursive: true });
   await fs.writeFile(img.ruta, img.buffer);
 }
 
 async function borrarImagen(img) {
-  if (img) await fs.unlink(img.ruta).catch(() => {});
+  if (!img) return;
+  if (EN_BD) {
+    await pool.query('DELETE FROM fotos WHERE archivo = ? AND privada = ?', [img.archivo, img.privada ? 1 : 0]).catch(() => {});
+    return;
+  }
+  await fs.unlink(img.ruta).catch(() => {});
 }
 
-// Al aprobar una propuesta: copia su foto privada a la carpeta pública. Devuelve { url, ruta }.
+// Al aprobar una propuesta: copia su foto privada a la parte pública. Devuelve { url, ... }.
 async function publicarImagenPrivada(archivo) {
+  rutaPrivada(archivo); // valida el nombre
+  if (EN_BD) {
+    const [r] = await pool.query('INSERT INTO fotos (archivo, privada, datos) SELECT archivo, 0, datos FROM fotos WHERE archivo = ? AND privada = 1', [archivo]);
+    if (!r.affectedRows) throw new Error('Foto privada no encontrada');
+    return { archivo, privada: false, url: `${URL_BASE}/${archivo}` };
+  }
   const destino = path.join(CARPETA, archivo);
   await fs.mkdir(CARPETA, { recursive: true });
   await fs.copyFile(rutaPrivada(archivo), destino);
-  return { url: `${URL_BASE}/${archivo}`, ruta: destino };
+  return { archivo, privada: false, url: `${URL_BASE}/${archivo}`, ruta: destino };
 }
 
 async function borrarImagenPrivada(archivo) {
-  if (archivo) await fs.unlink(rutaPrivada(archivo)).catch(() => {});
+  if (!archivo) return;
+  if (EN_BD) return borrarImagen({ archivo, privada: true });
+  await fs.unlink(rutaPrivada(archivo)).catch(() => {});
+}
+
+// Manda una foto (pública o privada) al navegador. Devuelve false si no existe.
+async function enviarFoto(res, archivo, { privada }) {
+  if (!NOMBRE_VALIDO.test(archivo || '')) return false;
+  if (EN_BD) {
+    const [[f]] = await pool.query('SELECT datos FROM fotos WHERE archivo = ? AND privada = ?', [archivo, privada ? 1 : 0]);
+    if (!f) return false;
+    res.type('image/webp').send(f.datos);
+    return true;
+  }
+  const ruta = privada ? rutaPrivada(archivo) : path.join(CARPETA, archivo);
+  try {
+    await fs.access(ruta);
+  } catch {
+    return false;
+  }
+  res.sendFile(ruta);
+  return true;
 }
 
 module.exports = {
@@ -130,4 +171,6 @@ module.exports = {
   rutaPrivada,
   publicarImagenPrivada,
   borrarImagenPrivada,
+  enviarFoto,
+  FOTOS_EN_BD: EN_BD,
 };

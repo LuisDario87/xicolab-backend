@@ -15,7 +15,7 @@ const express = require('express');
 const pool = require('../db');
 const { requiere, requiereCorreoConfirmado } = require('../auth');
 const v = require('../validar');
-const { recibirImagen, prepararImagen, guardarImagen, borrarImagen, borrarSubidaPorUrl, rutaPrivada, publicarImagenPrivada, borrarImagenPrivada } = require('../imagenes');
+const { recibirImagen, prepararImagen, guardarImagen, borrarImagen, borrarSubidaPorUrl, enviarFoto, publicarImagenPrivada, borrarImagenPrivada } = require('../imagenes');
 
 const router = express.Router();
 const conErrores = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -254,9 +254,10 @@ router.get(
     }
     // Privada (solo este navegador la guarda) por 10 minutos: no se vuelve a descargar en cada visita al panel
     res.setHeader('Cache-Control', 'private, max-age=600');
-    res.sendFile(rutaPrivada(p.imagen_archivo), (err) => {
-      if (err && !res.headersSent) res.status(404).json({ error: 'Imagen no encontrada' });
-    });
+    if (!(await enviarFoto(res, p.imagen_archivo, { privada: true }))) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(404).json({ error: 'Imagen no encontrada' });
+    }
   })
 );
 

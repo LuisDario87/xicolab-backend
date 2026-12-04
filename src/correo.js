@@ -9,16 +9,24 @@
  *   MAIL_FROM="XplorA <tu.correo@gmail.com>"
  *   APP_URL=https://tu-enlace.devtunnels.ms   (dirección pública de la app, para los enlaces del correo)
  *
+ * En un hosting que bloquea SMTP (Render gratis) se usa la API de Brevo por HTTPS:
+ *   BREVO_API_KEY=xkeysib-...           (Brevo → SMTP & API → API Keys)
+ *   MAIL_FROM="XplorA <tu.correo@gmail.com>"   (ese correo debe estar verificado como remitente en Brevo)
+ * Si BREVO_API_KEY existe, se usa Brevo en lugar de SMTP.
+ *
  * Si no está configurado y NO es producción, el correo se muestra en la consola del servidor
  * (así se puede probar sin Gmail). En producción sin configurar, solo se avisa del error.
  */
 const nodemailer = require('nodemailer');
 
-const configurado = Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+const BREVO = process.env.BREVO_API_KEY || '';
+const configurado = Boolean(BREVO || (process.env.SMTP_USER && process.env.SMTP_PASS));
 const produccion = process.env.NODE_ENV === 'production';
 
 let transporte = null;
-if (configurado) {
+if (BREVO) {
+  console.log('[Correo] Listo para enviar con Brevo (API por HTTPS)');
+} else if (configurado) {
   const puerto = Number(process.env.SMTP_PORT) || 465;
   transporte = nodemailer.createTransport({
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
@@ -63,6 +71,7 @@ function plantilla({ titulo, saludo, parrafos, boton, nota }) {
 // Envía un correo. Nunca lanza error: si falla, lo registra y devuelve false (la acción del usuario ya ocurrió).
 async function enviarCorreo({ para, asunto, ...contenido }) {
   const { html, texto } = plantilla(contenido);
+  if (BREVO) return enviarConBrevo({ para, asunto, html, texto });
   if (!transporte) {
     if (!produccion) {
       console.log(`\n========== [Correo de prueba – no enviado] ==========\nPara: ${para}\nAsunto: ${asunto}\n\n${texto}\n=====================================================\n`);
@@ -76,6 +85,32 @@ async function enviarCorreo({ para, asunto, ...contenido }) {
     return true;
   } catch (err) {
     console.error(`[Correo] Error al enviar "${asunto}":`, err.message);
+    return false;
+  }
+}
+
+// "XplorA <correo@gmail.com>" -> { name: 'XplorA', email: 'correo@gmail.com' }
+function remitente() {
+  const de = process.env.MAIL_FROM || process.env.SMTP_USER || '';
+  const m = de.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+  return m ? { name: m[1].trim() || 'XplorA', email: m[2].trim() } : { name: 'XplorA', email: de.trim() };
+}
+
+async function enviarConBrevo({ para, asunto, html, texto }) {
+  try {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': BREVO, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: remitente(), to: [{ email: para }], subject: asunto, htmlContent: html, textContent: texto }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) {
+      console.error(`[Correo] Brevo rechazó "${asunto}" (${res.status}):`, (await res.text()).slice(0, 300));
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error(`[Correo] Error al enviar "${asunto}" con Brevo:`, err.message);
     return false;
   }
 }
