@@ -1,12 +1,15 @@
 const mysql = require('mysql2/promise');
 
+// Quita espacios o saltos de línea que se cuelan al copiar y pegar en el panel del hosting
+const env = (nombre) => (process.env[nombre] || '').trim() || undefined;
+
 // Pool de conexiones a MySQL (se reutilizan entre peticiones)
 const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT) || 3306,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME || 'xicolab_db',
+  host: env('DB_HOST') || 'localhost',
+  port: Number(env('DB_PORT')) || 3306,
+  user: env('DB_USER'),
+  password: env('DB_PASSWORD'),
+  database: env('DB_NAME') || 'xicolab_db',
   charset: 'utf8mb4',
   waitForConnections: true,
   connectionLimit: 10,
