@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { enviar, olvidar, useLeer } from "../api";
+import { enviar, enviarOGuardar, MENSAJE_EN_COLA, olvidar, useLeer } from "../api";
 import SelectorFoto from "./SelectorFoto";
 import UbicacionMapa from "./UbicacionMapa";
 
@@ -28,10 +28,21 @@ function FormularioEstado({ estado, onGuardado, onEliminado }) {
     setOcupado(true);
     setMsg({ tipo: "", texto: "" });
     try {
-      if (esNuevo) await enviar("/api/v1/administrador/estados", f);
-      else await enviar(`/api/v1/administrador/estados/${estado.id_estado}`, f, "PUT");
+      const nombre = f.get("nombre");
+      const { enCola } = esNuevo
+        ? await enviarOGuardar("/api/v1/administrador/estados", f, "POST", { descripcion: `Estado nuevo: ${nombre}` })
+        : await enviarOGuardar(`/api/v1/administrador/estados/${estado.id_estado}`, f, "PUT", {
+            descripcion: `Cambios en el estado: ${nombre}`,
+            clave: `estado-${estado.id_estado}`,
+          });
       olvidar(); // las páginas públicas de estados cambian
-      onGuardado(esNuevo ? `Listo: se creó el estado "${f.get("nombre")}" y se guardó en la base de datos.` : `Listo: se guardaron los cambios de "${f.get("nombre")}".`);
+      onGuardado(
+        enCola
+          ? MENSAJE_EN_COLA
+          : esNuevo
+            ? `Listo: se creó el estado "${nombre}" y se guardó en la base de datos.`
+            : `Listo: se guardaron los cambios de "${nombre}".`
+      );
       if (esNuevo) {
         form.reset();
         setTarjeta(null);

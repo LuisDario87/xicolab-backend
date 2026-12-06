@@ -4,9 +4,10 @@
  * - Páginas y API de contenido: red primero (datos frescos); sin conexión, la copia guardada.
  * - Archivos estáticos (imágenes, JS, CSS): caché primero.
  * - Nunca guarda rutas privadas de la API (inicio de sesión, administración).
+ * - Manda la cola de envíos hechos sin conexión cuando vuelve la red (ver "Cola de envíos").
  * Cambia VERSION cuando quieras forzar que los usuarios descarguen todo de nuevo.
  */
-const VERSION = "xplora-v7";
+const VERSION = "xplora-v8";
 const BASE = ["/", "/index.html", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 const API_PUBLICA = /^\/api\/v1\/(estados|destinos)(\/[\w-]+)?$/;
 const RE_IMAGEN = /\/(?:img|images|assets)\/[\w\-/.]+\.(?:webp|png|jpe?g|svg)/g;
@@ -182,6 +183,111 @@ self.addEventListener("message", (event) => {
       }
     })()
   );
+});
+
+// ---------- Cola de envíos sin conexión ----------
+// La app guarda en IndexedDB (frontend/src/cola.js) lo que se envió sin internet; aquí se manda
+// cuando vuelve la conexión. Background Sync (Chrome/Android) lo hace aunque la app esté cerrada.
+const BD = "xplora-offline";
+const ETIQUETA_SYNC = "xplora-cola";
+
+function abrirBD() {
+  return new Promise((resolver, rechazar) => {
+    const pet = indexedDB.open(BD, 1);
+    pet.onupgradeneeded = () => {
+      const db = pet.result;
+      if (!db.objectStoreNames.contains("cola")) db.createObjectStore("cola", { keyPath: "id", autoIncrement: true });
+      if (!db.objectStoreNames.contains("lecturas")) db.createObjectStore("lecturas", { keyPath: "url" });
+    };
+    pet.onsuccess = () => resolver(pet.result);
+    pet.onerror = () => rechazar(pet.error);
+  });
+}
+async function colaTx(modo, accion) {
+  const db = await abrirBD();
+  return new Promise((resolver, rechazar) => {
+    const t = db.transaction("cola", modo);
+    const pet = accion(t.objectStore("cola"));
+    t.oncomplete = () => resolver(pet?.result);
+    t.onerror = () => rechazar(t.error);
+  });
+}
+
+function cuerpoDe(item) {
+  if (item.tipo === "formulario") {
+    const fd = new FormData();
+    for (const [k, v] of item.cuerpo) fd.append(k, v);
+    return { body: fd, headers: { Accept: "application/json" } };
+  }
+  if (item.tipo === "json") return { body: JSON.stringify(item.cuerpo), headers: { "Content-Type": "application/json", Accept: "application/json" } };
+  return { headers: { Accept: "application/json" } };
+}
+
+async function avisarClientes(mensaje) {
+  for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage(mensaje);
+}
+
+let procesando = null;
+// Devuelve true si la cola quedó sin pendientes que dependan de la red
+function procesarCola() {
+  if (!procesando) procesando = mandarCola().finally(() => (procesando = null));
+  return procesando;
+}
+
+async function mandarCola() {
+  const items = (await colaTx("readonly", (s) => s.getAll())).filter((x) => x.estado !== "error");
+  if (!items.length) return true;
+
+  // ¿Quién tiene la sesión? Solo se manda lo de esa misma cuenta (nunca a nombre de otra)
+  let yo;
+  try {
+    const r = await fetch("/api/v1/auth/yo", { credentials: "same-origin", headers: { Accept: "application/json" } });
+    if (!r.ok || ajena(r) || !esJson(r)) return false;
+    yo = await r.json();
+  } catch {
+    return false; // sin conexión todavía
+  }
+
+  const enviados = [];
+  let sinRed = false;
+  for (const item of items) {
+    if (!yo) {
+      if (item.estado !== "sesion") await colaTx("readwrite", (s) => s.put({ ...item, estado: "sesion", error: "Inicia sesión para enviarlo." }));
+      continue;
+    }
+    if (item.idUsuario !== yo.id) continue; // es de otra cuenta: espera a que esa cuenta vuelva a entrar
+    let res;
+    try {
+      res = await fetch(item.url, { method: item.metodo, credentials: "same-origin", ...cuerpoDe(item) });
+    } catch {
+      sinRed = true;
+      break;
+    }
+    if (res.ok && !ajena(res)) {
+      await colaTx("readwrite", (s) => s.delete(item.id));
+      enviados.push({ descripcion: item.descripcion, olvidar: item.olvidar });
+      continue;
+    }
+    if (ajena(res) || errorDelServidor(res) || res.status === 429) {
+      sinRed = true; // servidor caído o saturado: se reintenta después
+      break;
+    }
+    const cuerpo = await res.json().catch(() => null);
+    const estado = res.status === 401 ? "sesion" : "error";
+    await colaTx("readwrite", (s) => s.put({ ...item, estado, error: cuerpo?.error || "El servidor no aceptó este envío." }));
+  }
+  await avisarClientes({ tipo: "xplora-cola", enviados });
+  return !sinRed;
+}
+
+self.addEventListener("sync", (event) => {
+  if (event.tag !== ETIQUETA_SYNC) return;
+  // Si falla por falta de red, el navegador lo vuelve a intentar más tarde
+  event.waitUntil(procesarCola().then((ok) => { if (!ok) throw new Error("Sin conexión"); }));
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data === "procesar-cola") event.waitUntil(procesarCola());
 });
 
 self.addEventListener("fetch", (event) => {

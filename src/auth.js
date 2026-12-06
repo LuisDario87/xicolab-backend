@@ -8,7 +8,9 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const COOKIE = 'xplora_sesion';
-const DURACION_DIAS = 7;
+// 30 días: así la sesión sigue abierta en la PWA aunque el usuario pase días sin internet
+// (lo que envíe sin conexión se manda con esta sesión al volver la señal)
+const DURACION_DIAS = 30;
 
 let SECRETO = process.env.JWT_SECRET;
 if (!SECRETO || SECRETO.length < 32) {

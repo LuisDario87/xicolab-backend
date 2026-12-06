@@ -622,6 +622,26 @@ a.boton-salir { display: block; text-decoration: none; }
 .aviso-actualizacion button { border: 0; border-radius: 999px; background: #fff; color: #4a2d1f; font-weight: 700; padding: 8px 16px; }
 .aviso-actualizacion .cerrar { background: transparent; color: #fff; font-size: 1.4rem; padding: 0 8px; line-height: 1; }
 
+/* Envíos hechos sin conexión (cola) */
+.envios-pendientes {
+  position: fixed; left: 16px; bottom: 84px; z-index: 69;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  max-width: min(380px, calc(100vw - 32px));
+}
+.envios-boton, .envios-ok {
+  border: 0; border-radius: 999px; background: #4a2d1f; color: #fff; font-weight: 700;
+  padding: 10px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); margin: 0;
+}
+.envios-ok { background: #1f5f3a; border-radius: 14px; }
+.envios-lista {
+  background: var(--bg); color: var(--text); border: 2px solid var(--line); border-radius: 14px; padding: 14px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.3); width: 100%; max-height: 50vh; overflow: auto;
+}
+.envios-lista ul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
+.envios-lista li { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.envios-lista li.error small { font-weight: 700; }
+.envios-acciones { display: flex; gap: 14px; }
+
 .no-encontrado { text-align: center; padding: 160px 16px 80px; }
 .no-encontrado a { display: inline-block; margin-top: 16px; font-weight: 700; color: var(--heading); }
 

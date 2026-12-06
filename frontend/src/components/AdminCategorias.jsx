@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { enviar, olvidar, useLeer } from "../api";
+import { enviar, enviarOGuardar, MENSAJE_EN_COLA, olvidar, useLeer } from "../api";
 
 const NUEVA = "nueva";
 const PLANTILLAS = [
@@ -42,11 +42,17 @@ function FormularioCategoria({ categoria, onGuardado, onEliminada }) {
     setOcupado(true);
     setMsg("");
     try {
-      if (esNueva) await enviar("/api/v1/administrador/categorias", cuerpo);
-      else await enviar(`/api/v1/administrador/categorias/${categoria.id_categoria}`, cuerpo, "PUT");
+      const { enCola } = esNueva
+        ? await enviarOGuardar("/api/v1/administrador/categorias", cuerpo, "POST", { descripcion: `Categoría nueva: ${nombre}` })
+        : await enviarOGuardar(`/api/v1/administrador/categorias/${categoria.id_categoria}`, cuerpo, "PUT", {
+            descripcion: `Cambios en la categoría: ${nombre}`,
+            clave: `categoria-${categoria.id_categoria}`,
+          });
       olvidar();
       onGuardado(
-        esNueva
+        enCola
+          ? MENSAJE_EN_COLA
+          : esNueva
           ? `Listo: se creó la categoría "${nombre}". Ya está disponible para todos los destinos: agrégale lugares en "Agregar lugar" y aparecerá en la app.`
           : `Listo: se guardaron los cambios de "${nombre}".`
       );

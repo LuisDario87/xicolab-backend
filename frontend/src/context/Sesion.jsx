@@ -23,10 +23,16 @@ const recordar = (u) => {
 };
 
 // Al iniciar sesión, los paneles descargan de una vez lo que van a necesitar
+// (y lo guardan en el dispositivo, para poder usarlos sin conexión)
 const precargarPara = (rol) => {
   if (rol === "administrador") {
     precargar("/api/v1/catalogo");
     precargar("/api/v1/administrador/propuestas");
+    precargar("/api/v1/administrador/categorias");
+    precargar("/api/v1/administrador/estados").then((estados) => {
+      // Los pueblos de cada estado, para poder editarlos sin internet
+      for (const e of estados || []) precargar(`/api/v1/administrador/destinos?id_estado=${e.id_estado}`);
+    });
   } else if (rol === "prestador") {
     precargar("/api/v1/catalogo");
     precargar("/api/v1/prestador/propuestas");

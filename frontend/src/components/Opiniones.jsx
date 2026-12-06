@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { enCacheSesion, enviar, guardarEnCacheSesion, leer, olvidar } from "../api";
+import { copiaGuardada, enCacheSesion, enviarOGuardar, guardarEnCacheSesion, leer, MENSAJE_EN_COLA, olvidar } from "../api";
+import { pendientePorClave } from "../cola";
 import { API } from "../data/sitio";
 import { useSesion } from "../context/Sesion";
 import AvisoCorreo from "./AvisoCorreo";
@@ -67,22 +68,61 @@ function VentanaOpiniones({ atractivo, destinoSlug, onClose }) {
     return () => window.removeEventListener("keydown", esc);
   }, [onClose]);
 
+  // Opinión escrita sin conexión que todavía no se envía (se guarda en el dispositivo)
+  const clave = `opinion-${atractivo.id_atractivo}`;
+  const [pendiente, setPendiente] = useState(null);
+  const [sinRed, setSinRed] = useState(false);
+
   useEffect(() => {
     let vigente = true;
-    leer(url).then(
-      (d) => {
-        guardarEnCacheSesion(url, d);
+    const revisar = () =>
+      pendientePorClave(clave).then((p) => {
         if (!vigente) return;
-        setDatos(d);
-        setCalificacion(d.mia?.calificacion || 0);
-        setComentario(d.mia?.comentario || "");
+        setPendiente(p);
+        if (p?.metodo === "PUT") {
+          setCalificacion(p.cuerpo.calificacion);
+          setComentario(p.cuerpo.comentario || "");
+        }
+      });
+    revisar();
+    const alCambiar = () => revisar();
+    const alRefrescar = () => setVuelta((n) => n + 1);
+    window.addEventListener("xplora:cola", alCambiar);
+    window.addEventListener("xplora:refrescar", alRefrescar);
+    return () => {
+      vigente = false;
+      window.removeEventListener("xplora:cola", alCambiar);
+      window.removeEventListener("xplora:refrescar", alRefrescar);
+    };
+  }, [clave]);
+
+  useEffect(() => {
+    let vigente = true;
+    const mostrar = (d, pendienteAhora) => {
+      setDatos(d);
+      if (pendienteAhora) return; // no pisar lo que el usuario escribió sin conexión
+      setCalificacion(d.mia?.calificacion || 0);
+      setComentario(d.mia?.comentario || "");
+    };
+    leer(url).then(
+      async (d) => {
+        guardarEnCacheSesion(url, d);
+        if (vigente) setSinRed(false);
+        if (vigente) mostrar(d, await pendientePorClave(clave));
       },
-      (err) => vigente && setError(navigator.onLine ? err.message : "Las opiniones necesitan conexión a internet.")
+      async (err) => {
+        if (!vigente) return;
+        if (!err.sinServidor) return setError(err.message);
+        // Sin conexión: se muestra la última copia guardada y se puede opinar igual
+        setSinRed(true);
+        const copia = enCacheSesion(url) || (await copiaGuardada(url));
+        if (vigente && copia) mostrar(copia, await pendientePorClave(clave));
+      }
     );
     return () => {
       vigente = false;
     };
-  }, [url, vuelta]);
+  }, [url, clave, vuelta]);
 
   // Tras guardar o borrar: recargar opiniones y el promedio que se ve en la tarjeta
   const actualizado = (texto) => {
@@ -91,15 +131,23 @@ function VentanaOpiniones({ atractivo, destinoSlug, onClose }) {
     window.dispatchEvent(new Event("xplora:refrescar"));
     setVuelta((n) => n + 1);
   };
+  const opcionesCola = (descripcion) => ({ descripcion, clave, olvidar: [API.destino(destinoSlug)] });
 
   const guardar = async (e) => {
     e.preventDefault();
     if (!calificacion) return setError("Elige de 1 a 5 estrellas.");
     setError("");
+    setAviso("");
     setGuardando(true);
     try {
-      await enviar(`/api/v1/atractivos/${atractivo.id_atractivo}/mi-opinion`, { calificacion, comentario }, "PUT");
-      actualizado(datos?.mia ? "Actualizamos tu opinión." : "¡Gracias! Tu opinión se publicó.");
+      const { enCola } = await enviarOGuardar(
+        `/api/v1/atractivos/${atractivo.id_atractivo}/mi-opinion`,
+        { calificacion, comentario },
+        "PUT",
+        opcionesCola(`Opinión de ${atractivo.nombre}`)
+      );
+      if (enCola) setAviso(MENSAJE_EN_COLA);
+      else actualizado(datos?.mia ? "Actualizamos tu opinión." : "¡Gracias! Tu opinión se publicó.");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -109,11 +157,19 @@ function VentanaOpiniones({ atractivo, destinoSlug, onClose }) {
 
   const borrar = async () => {
     if (!window.confirm("¿Borrar tu opinión de este lugar?")) return;
+    setError("");
+    setAviso("");
     try {
-      await enviar(`/api/v1/atractivos/${atractivo.id_atractivo}/mi-opinion`, undefined, "DELETE");
+      const { enCola } = await enviarOGuardar(
+        `/api/v1/atractivos/${atractivo.id_atractivo}/mi-opinion`,
+        undefined,
+        "DELETE",
+        opcionesCola(`Borrar opinión de ${atractivo.nombre}`)
+      );
       setCalificacion(0);
       setComentario("");
-      actualizado("Borramos tu opinión.");
+      if (enCola) setAviso(MENSAJE_EN_COLA);
+      else actualizado("Borramos tu opinión.");
     } catch (err) {
       setError(err.message);
     }
@@ -146,6 +202,14 @@ function VentanaOpiniones({ atractivo, destinoSlug, onClose }) {
         ) : usuario ? (
           <form className="formulario op-formulario" onSubmit={guardar}>
             <h3>{datos?.mia ? "Tu opinión" : "Deja tu opinión"}</h3>
+            {pendiente ? (
+              <p className="form-aviso" role="status">
+                ⏳ {pendiente.metodo === "DELETE" ? "El borrado de tu opinión" : "Tu opinión"} está guardada en tu dispositivo y se
+                enviará sola cuando vuelva la conexión.
+              </p>
+            ) : (
+              sinRed && <p className="form-aviso">Estás sin conexión: puedes dejar tu opinión y se enviará cuando vuelva la señal.</p>
+            )}
             {datos?.mia?.oculta && (
               <p className="form-aviso">El equipo de XplorA ocultó tu opinión porque no cumple las reglas de la comunidad.</p>
             )}
@@ -179,7 +243,7 @@ function VentanaOpiniones({ atractivo, destinoSlug, onClose }) {
         )}
 
         {!usuario && error && <p className="form-error" role="alert">{error}</p>}
-        {!datos && !error && <p>Cargando opiniones…</p>}
+        {!datos && !error && <p>{sinRed ? "Las opiniones de otros visitantes se verán cuando vuelva la conexión." : "Cargando opiniones…"}</p>}
 
         {datos?.opiniones.length > 0 && (
           <ul className="op-lista">

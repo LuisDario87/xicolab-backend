@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { enviar, olvidar, useLeer } from "../api";
+import { enviar, enviarOGuardar, MENSAJE_EN_COLA, olvidar, useLeer } from "../api";
 import SelectorFoto from "./SelectorFoto";
 import UbicacionMapa from "./UbicacionMapa";
 
@@ -33,10 +33,21 @@ function FormularioPueblo({ idEstado, estadoNombre, pueblo, onGuardado, onElimin
     setOcupado(true);
     setError("");
     try {
-      if (esNuevo) await enviar("/api/v1/administrador/destinos", f);
-      else await enviar(`/api/v1/administrador/destinos/${pueblo.id_destino}`, f, "PUT");
+      const nombre = f.get("nombre");
+      const { enCola } = esNuevo
+        ? await enviarOGuardar("/api/v1/administrador/destinos", f, "POST", { descripcion: `Pueblo nuevo: ${nombre}` })
+        : await enviarOGuardar(`/api/v1/administrador/destinos/${pueblo.id_destino}`, f, "PUT", {
+            descripcion: `Cambios en el pueblo: ${nombre}`,
+            clave: `destino-${pueblo.id_destino}`,
+          });
       olvidar(); // páginas públicas del estado, del pueblo y del inicio
-      onGuardado(esNuevo ? `Listo: se creó el pueblo "${f.get("nombre")}" y se guardó en la base de datos.` : `Listo: se guardaron los cambios de "${f.get("nombre")}".`);
+      onGuardado(
+        enCola
+          ? MENSAJE_EN_COLA
+          : esNuevo
+            ? `Listo: se creó el pueblo "${nombre}" y se guardó en la base de datos.`
+            : `Listo: se guardaron los cambios de "${nombre}".`
+      );
       if (esNuevo) {
         form.reset();
         setTarjeta(null);
@@ -196,7 +207,9 @@ function AdminPueblos({ onCatalogoCambio }) {
         </label>
       </div>
       {aviso && <p className="form-ok" role="status">{aviso}</p>}
-      {!pueblos.datos ? (
+      {pueblos.error ? (
+        <p className="form-error" role="alert">{pueblos.error.message}</p>
+      ) : !pueblos.datos ? (
         <p>Cargando pueblos…</p>
       ) : (
         <FormularioPueblo

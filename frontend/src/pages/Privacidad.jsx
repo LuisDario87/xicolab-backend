@@ -68,7 +68,8 @@ function Privacidad() {
         <p>
           Usamos una sola cookie, necesaria para mantener tu sesión iniciada. Además, la app guarda en tu dispositivo tus
           preferencias de accesibilidad (tema, tamaño de letra) y una copia del contenido para que funcione sin internet.
-          No usamos cookies de rastreo ni de publicidad.
+          Si envías algo sin conexión (una opinión o una propuesta), se guarda en tu dispositivo solo hasta que se manda
+          al volver la señal; al cerrar sesión se borra la copia de tus paneles. No usamos cookies de rastreo ni de publicidad.
         </p>
       </section>
 

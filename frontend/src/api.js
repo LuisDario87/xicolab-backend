@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { agregarACola, borrarLecturas, guardarLectura, leerGuardada, pedirSincronizacion } from "./cola";
 
 // ---------- Errores con mensajes que se entiendan ----------
 const SERVIDOR_APAGADO = "El servidor de XplorA está apagado o no responde en este momento. Inténtalo más tarde.";
@@ -100,6 +101,41 @@ export async function enviar(url, datos, metodo = "POST") {
   return res.json().catch(() => null);
 }
 
+// ---------- Envíos que funcionan sin conexión ----------
+// Igual que enviar(), pero si no hay internet (o el servidor no responde) lo guarda en el dispositivo
+// y se manda solo cuando vuelve la conexión. Devuelve { enCola: true } en ese caso, o { enCola: false, respuesta }.
+// Los errores de validación del servidor (datos incorrectos, sin permiso) sí se lanzan como siempre.
+export async function enviarOGuardar(url, datos, metodo = "POST", opciones = {}) {
+  try {
+    return { enCola: false, respuesta: await enviar(url, datos, metodo) };
+  } catch (err) {
+    if (!err.sinServidor) throw err;
+    await agregarACola(url, datos, metodo, opciones);
+    return { enCola: true };
+  }
+}
+
+export const MENSAJE_EN_COLA = "Sin conexión: lo guardamos en tu dispositivo y se enviará solo cuando vuelva la señal.";
+
+// El service worker avisa cuando mandó la cola: se vuelven a pedir los datos que cambiaron
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (e.data?.tipo !== "xplora-cola") return;
+    const { enviados = [] } = e.data;
+    if (enviados.length) {
+      for (const item of enviados) {
+        if (item.olvidar?.length) item.olvidar.forEach((u) => olvidar(u));
+        else olvidar();
+      }
+      window.dispatchEvent(new CustomEvent("xplora:enviados", { detail: enviados }));
+      window.dispatchEvent(new Event("xplora:refrescar"));
+    }
+    window.dispatchEvent(new Event("xplora:cola"));
+  });
+  window.addEventListener("online", () => pedirSincronizacion());
+  pedirSincronizacion(); // por si quedó algo pendiente de la vez anterior
+}
+
 // Convierte los datos de un lugar (+ foto opcional) en un formulario multipart para enviar()
 export function formularioLugar(datos, foto) {
   const fd = new FormData();
@@ -117,15 +153,30 @@ export function formularioLugar(datos, foto) {
 // ---------- Datos con sesión (paneles, opiniones) ----------
 // Se guardan en memoria mientras dura la sesión: al volver a abrir un panel o una ventana de opiniones
 // se muestra al instante lo último que se vio y se actualiza en segundo plano.
+// También se guarda una copia en el dispositivo (IndexedDB) para poder abrir los paneles sin internet;
+// se borra al cerrar o iniciar sesión.
 const cacheSesion = new Map();
 export const enCacheSesion = (url) => cacheSesion.get(url) ?? null;
-export const guardarEnCacheSesion = (url, datos) => cacheSesion.set(url, datos);
-export const limpiarCacheSesion = () => cacheSesion.clear();
+export const guardarEnCacheSesion = (url, datos) => {
+  cacheSesion.set(url, datos);
+  guardarLectura(url, datos);
+};
+export const limpiarCacheSesion = () => {
+  cacheSesion.clear();
+  borrarLecturas();
+};
+
+// Lo último guardado en el dispositivo (para cuando no hay conexión)
+export async function copiaGuardada(url) {
+  const datos = await leerGuardada(url);
+  if (datos) cacheSesion.set(url, datos);
+  return datos;
+}
 
 // Descarga y guarda (por ejemplo, el catálogo justo después de iniciar sesión)
 export function precargar(url) {
   return leer(url).then((d) => {
-    cacheSesion.set(url, d);
+    guardarEnCacheSesion(url, d);
     return d;
   }).catch(() => null);
 }
@@ -135,16 +186,26 @@ export function useLeer(url) {
   const [estado, setEstado] = useState(() => ({ url, datos: enCacheSesion(url), error: null }));
   const [vuelta, setVuelta] = useState(0);
 
+  // Al volver a la app o al enviarse la cola, se piden datos frescos
+  useEffect(() => {
+    const refrescar = () => setVuelta((n) => n + 1);
+    window.addEventListener("xplora:refrescar", refrescar);
+    return () => window.removeEventListener("xplora:refrescar", refrescar);
+  }, []);
+
   useEffect(() => {
     if (!url) return;
     let vigente = true;
     leer(url).then(
       (datos) => {
-        cacheSesion.set(url, datos);
+        guardarEnCacheSesion(url, datos);
         if (vigente) setEstado({ url, datos, error: null });
       },
-      // Si falla pero ya hay algo que mostrar, se conserva
-      (error) => vigente && setEstado((prev) => (prev.url === url && prev.datos ? prev : { url, datos: enCacheSesion(url), error }))
+      // Si falla pero ya hay algo que mostrar, se conserva; sin conexión se usa la copia del dispositivo
+      async (error) => {
+        const guardada = enCacheSesion(url) || (error.sinServidor ? await copiaGuardada(url) : null);
+        if (vigente) setEstado((prev) => (prev.url === url && prev.datos ? prev : { url, datos: guardada, error: guardada ? null : error }));
+      }
     );
     return () => {
       vigente = false;

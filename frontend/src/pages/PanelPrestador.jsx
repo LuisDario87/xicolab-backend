@@ -1,6 +1,6 @@
 import FormLugar from "../components/FormLugar";
 import { Cargando, ErrorCarga } from "../components/Estado";
-import { enviar, formularioLugar, useLeer } from "../api";
+import { enviarOGuardar, formularioLugar, MENSAJE_EN_COLA, useLeer } from "../api";
 import { useSesion } from "../context/Sesion";
 import AvisoCorreo from "../components/AvisoCorreo";
 
@@ -20,7 +20,11 @@ function PanelPrestador() {
   if (!catalogo || !propuestas) return <Cargando />;
 
   const proponer = async (datos, foto) => {
-    await enviar("/api/v1/prestador/propuestas", formularioLugar(datos, foto));
+    const { enCola } = await enviarOGuardar("/api/v1/prestador/propuestas", formularioLugar(datos, foto), "POST", {
+      descripcion: `Propuesta: ${datos.nombre}`,
+      olvidar: ["/api/v1/prestador/propuestas"],
+    });
+    if (enCola) return `${MENSAJE_EN_COLA} Después aparecerá en "Mis propuestas".`;
     prop.recargar();
     return "¡Gracias! Recibimos tu propuesta. El equipo de XplorA la revisará y aquí verás si fue aprobada.";
   };

@@ -20,6 +20,7 @@ import PanelAdministrador from "./pages/PanelAdministrador";
 import PanelPrestador from "./pages/PanelPrestador";
 import RequiereRol from "./components/RequiereRol";
 import AvisoActualizacion from "./components/AvisoActualizacion";
+import EnviosPendientes from "./components/EnviosPendientes";
 import { SesionProvider } from "./context/Sesion";
 
 function ScrollArriba() {
@@ -70,6 +71,7 @@ function App() {
         </main>
         <Footer />
         <AvisoActualizacion />
+        <EnviosPendientes />
       </BrowserRouter>
       </SesionProvider>
     </PreferenciasProvider>

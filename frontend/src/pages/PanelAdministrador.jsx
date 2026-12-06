@@ -7,7 +7,7 @@ import AdminEstados from "../components/AdminEstados";
 import AdminCategorias from "../components/AdminCategorias";
 import AdminPueblos from "../components/AdminPueblos";
 import { Cargando, ErrorCarga } from "../components/Estado";
-import { enviar, formularioLugar, olvidar, useLeer } from "../api";
+import { enviar, enviarOGuardar, formularioLugar, MENSAJE_EN_COLA, olvidar, useLeer } from "../api";
 import { API } from "../data/sitio";
 import { useSesion } from "../context/Sesion";
 
@@ -32,7 +32,10 @@ function PanelAdministrador() {
 
   const agregar = async (datos, foto) => {
     // Se manda como formulario (multipart) para poder incluir la imagen
-    await enviar("/api/v1/administrador/atractivos", formularioLugar(datos, foto));
+    const { enCola } = await enviarOGuardar("/api/v1/administrador/atractivos", formularioLugar(datos, foto), "POST", {
+      descripcion: `Lugar nuevo: ${datos.nombre}`,
+    });
+    if (enCola) return MENSAJE_EN_COLA;
     const d = catalogo.destinos.find((x) => x.id_destino === datos.id_destino);
     if (d) olvidar(API.destino(d.slug)); // para que la página pública lo muestre al volver
     return `Listo: "${datos.nombre}" se guardó en la base de datos${foto ? " con su imagen" : ""}${d?.tiene_portal ? " y ya aparece en la app" : ""}.`;
@@ -42,6 +45,7 @@ function PanelAdministrador() {
     const comentario = accion === "rechazar" ? window.prompt("Motivo del rechazo (opcional, lo verá el prestador):") : "";
     if (comentario === null) return; // canceló
     try {
+      // Aprobar o rechazar necesita conexión: depende de cómo está la propuesta en el servidor en ese momento
       await enviar(`/api/v1/administrador/propuestas/${p.id_propuesta}/${accion}`, { comentario });
       const d = catalogo.destinos.find((x) => x.id_destino === p.id_destino);
       if (d) olvidar(API.destino(d.slug));
