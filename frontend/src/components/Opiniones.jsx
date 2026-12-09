@@ -7,7 +7,6 @@ import { useSesion } from "../context/Sesion";
 import AvisoCorreo from "./AvisoCorreo";
 
 const fecha = (f) => new Date(f).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
-const estrellasTexto = (n) => "★".repeat(n) + "☆".repeat(5 - n);
 
 // Selector de 1 a 5 estrellas accesible (botones de radio)
 function SelectorEstrellas({ valor, onCambio }) {
@@ -188,7 +187,7 @@ function VentanaOpiniones({ atractivo, destinoSlug, onClose }) {
             {datos.total > 0 ? (
               <>
                 <span className="op-promedio">{datos.promedio}</span>
-                <span aria-hidden="true" className="op-estrellas">{estrellasTexto(Math.round(datos.promedio))}</span>
+                <xplora-estrellas class="op-estrellas" valor={datos.promedio} etiqueta={`Promedio: ${datos.promedio} de 5 estrellas`} />
                 <span>{datos.total} {datos.total === 1 ? "opinión" : "opiniones"}</span>
               </>
             ) : (
@@ -251,7 +250,7 @@ function VentanaOpiniones({ atractivo, destinoSlug, onClose }) {
               <li key={o.id} className={o.es_mia ? "mia" : ""}>
                 <div className="op-cabeza">
                   <strong>{o.autor}{o.es_mia && " (tú)"}</strong>
-                  <span className="op-estrellas" role="img" aria-label={`${o.calificacion} de 5 estrellas`}>{estrellasTexto(o.calificacion)}</span>
+                  <xplora-estrellas class="op-estrellas" valor={o.calificacion} etiqueta={`${o.calificacion} de 5 estrellas`} />
                 </div>
                 {o.comentario && <p className="pre">{o.comentario}</p>}
                 <small>{fecha(o.fecha)}{o.editada && " · editada"}</small>

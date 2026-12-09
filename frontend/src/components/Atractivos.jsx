@@ -12,18 +12,9 @@ const IconoTel = () => (
 
 const Foto = ({ img }) => <img src={img.url} alt={img.alt || ""} loading="lazy" />;
 
-// Calificación de 0 a 5 estrellas (amarillas = llenas, beige = vacías), como en el diseño
-function Estrellas({ valor }) {
-  return (
-    <div className="estrellas" role="img" aria-label={`Calificación: ${valor} de 5 estrellas`}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <svg key={n} viewBox="0 0 24 24" className={n <= valor ? "llena" : "vacia"} aria-hidden="true">
-          <path d="M12 2.2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.1l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" />
-        </svg>
-      ))}
-    </div>
-  );
-}
+// Calificación de 0 a 5 estrellas sobre la foto: Web Component nativo <xplora-estrellas>
+// (src/webcomponents/xplora-estrellas.js)
+const Estrellas = ({ valor }) => <xplora-estrellas class="estrellas" valor={valor} />;
 
 function Caja({ titulo, children, icono }) {
   if (!children) return null;

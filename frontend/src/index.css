@@ -276,13 +276,13 @@ main { display: block; min-height: 60vh; outline: none; }
 .sin-foto { width: 100%; height: 100%; display: grid; place-items: center; text-align: center; padding: 12px;
   background: repeating-linear-gradient(135deg, #e7e2d6 0 14px, #ddd7c9 14px 28px); color: #8b3a0e; font-weight: 700; }
 /* Estrellas de calificación sobre la foto (esquina inferior derecha, como en el Figma) */
+/* <xplora-estrellas> es un Web Component: su dibujo vive en su Shadow DOM y aquí solo se
+   ajustan su lugar, tamaño y colores (variables --estrella-*) */
 .estrellas {
   position: absolute; right: 3%; bottom: 3%; width: 56%;
-  display: flex; gap: 0;
+  --estrella-llena: var(--meter); --estrella-vacia: #d9d5c8;
+  --estrella-sombra: drop-shadow(0 1px 2px rgba(0, 0, 0, .45));
 }
-.estrellas svg { flex: 1; aspect-ratio: 1; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
-.estrellas .llena { fill: var(--meter); }
-.estrellas .vacia { fill: #d9d5c8; }
 .est-texto { display: flex; flex-direction: column; min-width: 0; }
 .est-texto h3 { color: var(--heading); font-size: 1.35rem; font-weight: 600; margin: 8px 0 10px; }
 .est-texto p { color: var(--heading); font-size: 1.1rem; }
@@ -598,7 +598,7 @@ a.boton-salir { display: block; text-decoration: none; }
 .ventana-cabeza h2 { color: var(--heading); font-size: 1.35rem; }
 .op-resumen { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 16px; }
 .op-promedio { font-size: 2rem; font-weight: 800; color: var(--heading); }
-.op-estrellas { color: #e0a400; letter-spacing: 2px; font-size: 1.15rem; }
+.op-estrellas { width: 6.5em; --estrella-llena: #e0a400; --estrella-vacia: #cfc8b8; }
 .op-formulario { background: color-mix(in srgb, var(--surface) 40%, transparent); border-radius: 18px; padding: 14px 16px; margin-bottom: 18px; }
 .op-formulario h3 { color: var(--heading); }
 .selector-estrellas { border: 0; display: flex; gap: 4px; }

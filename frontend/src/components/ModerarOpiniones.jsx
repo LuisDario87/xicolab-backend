@@ -32,9 +32,7 @@ function ModerarOpiniones() {
             <li key={o.id_opinion} className={`panel-tarjeta propuesta ${o.visible ? "" : "rechazada"}`}>
               <div className="propuesta-cabeza">
                 <h3>{o.lugar}</h3>
-                <span className="op-estrellas" role="img" aria-label={`${o.calificacion} de 5 estrellas`}>
-                  {"★".repeat(o.calificacion) + "☆".repeat(5 - o.calificacion)}
-                </span>
+                <xplora-estrellas class="op-estrellas" valor={o.calificacion} etiqueta={`${o.calificacion} de 5 estrellas`} />
               </div>
               <p className="propuesta-meta">
                 {o.destino} · {o.usuario} ({o.email}) · {fecha(o.fecha_actualizacion)}

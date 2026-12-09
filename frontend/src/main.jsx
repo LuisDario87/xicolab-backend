@@ -2,6 +2,8 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 
 import App from "./App";
+// Web Components nativos (Custom Elements): se registran antes de pintar la app
+import "./webcomponents/xplora-estrellas";
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
