@@ -29,7 +29,8 @@ app.use(cookieParser());
 if (FOTOS_EN_BD) {
   app.get('/img/subidas/:archivo', async (req, res, next) => {
     try {
-      res.setHeader('Cache-Control', 'public, max-age=604800');
+      // Cada foto subida tiene un nombre único: si cambia, cambia el nombre
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       if (!(await enviarFoto(res, req.params.archivo, { privada: false }))) {
         res.removeHeader('Cache-Control');
         next();
@@ -42,17 +43,41 @@ if (FOTOS_EN_BD) {
 
 // Fotos subidas desde el panel: en un hosting con disco permanente viven ahí (DIR_SUBIDAS)
 if (process.env.DIR_SUBIDAS) {
-  app.use('/img/subidas', express.static(process.env.DIR_SUBIDAS, { maxAge: '7d' }));
+  app.use('/img/subidas', express.static(process.env.DIR_SUBIDAS, { maxAge: '365d', immutable: true }));
 }
 
-app.use(express.static(path.join(__dirname, '../public'), {
-  maxAge: '1d', 
-  setHeaders: (res, pathHeader) => {
-    // index.html y sw.js siempre se revalidan para que la PWA reciba actualizaciones
-    if (pathHeader.endsWith('index.html') || pathHeader.endsWith('sw.js')) {
+// Fotos de estados y destinos: si el navegador acepta WebP y existe la copia .webp
+// (scripts/imagenes_webp.js), se entrega esa en lugar del PNG/JPG: pesa ~8 veces menos.
+// La URL no cambia, así que la base de datos sigue igual.
+const PUBLICA = path.join(__dirname, '../public');
+app.get(/^\/images\/(estados|destinos)\/[\w-]+\.(png|jpe?g)$/, (req, res, next) => {
+  res.setHeader('Vary', 'Accept');
+  if (!(req.get('accept') || '').includes('image/webp')) return next();
+  const webp = path.join(PUBLICA, req.path.replace(/\.(png|jpe?g)$/, '.webp'));
+  require('fs').access(webp, (err) => {
+    if (err) return next();
+    res.sendFile(webp, { headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=2592000' } });
+  });
+});
+
+// Caché del navegador:
+// - Archivos con nombre único (el nombre cambia si cambia el contenido): 1 año
+//   /assets (compilación de Vite), /img/*.webp y /img/subidas/* (fotos con código en el nombre)
+// - Demás imágenes e íconos: 30 días
+// - index.html y sw.js: siempre se revalidan para que la PWA reciba actualizaciones
+const UN_ANIO = 'public, max-age=31536000, immutable';
+app.use(express.static(PUBLICA, {
+  maxAge: '1d',
+  setHeaders: (res, ruta) => {
+    const r = ruta.replace(/\\/g, '/');
+    if (r.endsWith('index.html') || r.endsWith('sw.js')) {
       res.setHeader('Cache-Control', 'no-cache');
-    } else if (pathHeader.endsWith('manifest.json')) {
+    } else if (r.endsWith('manifest.json') || r.endsWith('robots.txt')) {
       res.setHeader('Cache-Control', 'public, max-age=86400');
+    } else if (r.includes('/public/assets/') || /\/public\/img\/(subidas\/)?[\w-]+\.webp$/.test(r)) {
+      res.setHeader('Cache-Control', UN_ANIO);
+    } else if (/\.(png|jpe?g|webp|svg|ico)$/.test(r)) {
+      res.setHeader('Cache-Control', 'public, max-age=2592000');
     }
   }
 }));

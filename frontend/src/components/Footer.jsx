@@ -7,7 +7,7 @@ function Footer() {
     <footer className="footer">
       <div className="footer-content">
         <Link to="/" aria-label="XplorA, ir al inicio" className="footer-logo-enlace">
-          <img src={logo} alt="XplorA" className="footer-logo" />
+          <img src={logo} alt="XplorA" className="footer-logo" width={402} height={257} loading="lazy" />
         </Link>
 
         <div className="footer-col">

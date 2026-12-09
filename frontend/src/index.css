@@ -100,7 +100,9 @@ main { display: block; min-height: 60vh; outline: none; }
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 14px clamp(16px, 3vw, 40px);
 }
-.header-logo { height: clamp(36px, 5vw, 60px); width: auto; }
+.header-logo { height: clamp(36px, 5vw, 60px); width: auto; object-fit: contain; }
+/* El logo nunca se aplasta: en celulares angostos son los botones los que se juntan */
+.header > a:has(.header-logo) { flex-shrink: 0; }
 .header-options { display: flex; align-items: center; gap: 10px; }
 
 .icon-btn {
@@ -425,7 +427,7 @@ main { display: block; min-height: 60vh; outline: none; }
   max-width: 1380px; margin: 0 auto; padding: 28px clamp(16px, 3vw, 40px);
   display: grid; grid-template-columns: 1.2fr 1fr 1fr 1.2fr; gap: 24px; align-items: center;
 }
-.footer-logo { width: 240px; }
+.footer-logo { width: 240px; height: auto; }
 .footer-logo-enlace { display: inline-block; border-radius: 12px; }
 /* Modo oscuro: pie de página en blanco y negro */
 :root[data-theme="dark"] .footer-logo { filter: grayscale(1) brightness(0); }
@@ -685,7 +687,14 @@ a.boton-salir { display: block; text-decoration: none; }
 
 @media (max-width: 420px) {
   .icon-btn { width: 32px; height: 32px; }
-  .header-logo { height: 30px; }
+  .header { gap: 6px; padding: 10px 8px; }
+  .header-options { gap: 4px; }
+  .header-logo { height: 26px; }
+  .user-button { padding: 6px 9px; font-size: .9rem; }
+  .theme-switch { width: 54px; height: 32px; }
+  .theme-knob { width: 24px; height: 24px; top: 4px; left: 4px; font-size: 13px; }
+  .theme-switch.on .theme-knob { left: 26px; }
+  .menu-btn { width: 36px; gap: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

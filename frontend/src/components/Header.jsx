@@ -35,7 +35,7 @@ function Header() {
       <a href="#contenido" className="skip-link">Saltar al contenido</a>
       <header className="header">
         <Link to="/" aria-label="XplorA, ir al inicio">
-          <img src={logo} alt="XplorA" className="header-logo" />
+          <img src={logo} alt="XplorA" className="header-logo" width={284} height={110} />
         </Link>
 
         <nav className="header-options" aria-label="Herramientas">

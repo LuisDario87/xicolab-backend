@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /administrador
+Disallow: /prestador
+Disallow: /cuenta
