@@ -142,6 +142,16 @@ async function borrarImagenPrivada(archivo) {
   await fs.unlink(rutaPrivada(archivo)).catch(() => {});
 }
 
+// Bytes de una foto pública subida desde el panel (para hacer miniaturas). null si no existe.
+async function leerFotoPublica(archivo) {
+  if (!NOMBRE_VALIDO.test(archivo || '')) return null;
+  if (EN_BD) {
+    const [[f]] = await pool.query('SELECT datos FROM fotos WHERE archivo = ? AND privada = 0', [archivo]);
+    return f ? f.datos : null;
+  }
+  return fs.readFile(path.join(CARPETA, archivo)).catch(() => null);
+}
+
 // Manda una foto (pública o privada) al navegador. Devuelve false si no existe.
 async function enviarFoto(res, archivo, { privada }) {
   if (!NOMBRE_VALIDO.test(archivo || '')) return false;
@@ -172,5 +182,6 @@ module.exports = {
   publicarImagenPrivada,
   borrarImagenPrivada,
   enviarFoto,
+  leerFotoPublica,
   FOTOS_EN_BD: EN_BD,
 };

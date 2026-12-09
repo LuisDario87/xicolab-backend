@@ -41,6 +41,7 @@ function PaginaDestino() {
                 imagen={c.imagen}
                 ruta={conLugares.has(c.slug) ? `/destinos/${destino.slug}/${c.slug}` : null}
                 className={i >= 3 ? "ancha" : ""}
+                tamanos="(max-width: 760px) 100vw, 50vw"
               />
             ))}
           </div>

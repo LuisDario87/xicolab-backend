@@ -4,7 +4,9 @@ const cookieParser = require('cookie-parser');
 require('dotenv').config();
 const { leerSesion } = require('./auth');
 const { cabeceras, mismoOrigen, limitarEscrituras } = require('./seguridad');
-const { enviarFoto, FOTOS_EN_BD } = require('./imagenes');
+const fsp = require('fs/promises');
+const sharp = require('sharp');
+const { enviarFoto, leerFotoPublica, FOTOS_EN_BD } = require('./imagenes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -23,6 +25,41 @@ app.disable('x-powered-by');
 app.use(cabeceras);
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
+
+// Miniaturas: /img/...?w=400 o ?w=800 devuelve la foto reducida a ese ancho (WebP).
+// Las tarjetas se ven de ~200 px: así no descargan la foto completa de 1200 px.
+// Se guardan en memoria para no volver a reducirlas en cada visita.
+const PUBLICA = path.join(__dirname, '../public');
+const ANCHOS = new Set([400, 800]);
+const miniaturas = new Map();
+const MAX_MINIATURAS = 300;
+app.get(/^\/(img|images)\/[\w\-/]+\.(webp|png|jpe?g)$/, async (req, res, next) => {
+  const ancho = Number(req.query.w);
+  if (!ANCHOS.has(ancho) || req.path.includes('..')) return next();
+  try {
+    const clave = `${req.path}@${ancho}`;
+    let datos = miniaturas.get(clave);
+    if (!datos) {
+      let original;
+      if (req.path.startsWith('/img/subidas/')) original = await leerFotoPublica(path.basename(req.path));
+      if (!original) {
+        const webp = path.join(PUBLICA, req.path.replace(/\.(png|jpe?g)$/, '.webp'));
+        const ruta = path.join(PUBLICA, req.path);
+        original = await fsp.readFile(webp).catch(() => fsp.readFile(ruta)).catch(() => null);
+      }
+      if (!original) return next();
+      datos = await sharp(original).resize({ width: ancho, withoutEnlargement: true }).webp({ quality: 72 }).toBuffer();
+      if (miniaturas.size >= MAX_MINIATURAS) miniaturas.delete(miniaturas.keys().next().value);
+      miniaturas.set(clave, datos);
+    }
+    // Las fotos de /images (estados y destinos) conservan su nombre si se cambian: caché de 30 días
+    const unica = !req.path.startsWith('/images/');
+    res.set({ 'Content-Type': 'image/webp', 'Cache-Control': unica ? 'public, max-age=31536000, immutable' : 'public, max-age=2592000' });
+    res.send(datos);
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Fotos subidas desde el panel guardadas en la base (hosting sin disco permanente: FOTOS_EN_BD=1).
 // Si no está en la base, sigue a la carpeta public/ (fotos que ya venían con la app).
@@ -49,7 +86,6 @@ if (process.env.DIR_SUBIDAS) {
 // Fotos de estados y destinos: si el navegador acepta WebP y existe la copia .webp
 // (scripts/imagenes_webp.js), se entrega esa en lugar del PNG/JPG: pesa ~8 veces menos.
 // La URL no cambia, así que la base de datos sigue igual.
-const PUBLICA = path.join(__dirname, '../public');
 app.get(/^\/images\/(estados|destinos)\/[\w-]+\.(png|jpe?g)$/, (req, res, next) => {
   res.setHeader('Vary', 'Accept');
   if (!(req.get('accept') || '').includes('image/webp')) return next();
