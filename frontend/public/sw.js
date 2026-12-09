@@ -1,13 +1,20 @@
 /* Service worker de XplorA
  * - Al instalarse descarga la app (HTML, JS, CSS), los datos de la API y todas sus imágenes,
  *   para que funcione sin conexión desde la primera visita.
- * - Páginas y API de contenido: red primero (datos frescos); sin conexión, la copia guardada.
- * - Archivos estáticos (imágenes, JS, CSS): caché primero.
+ * - Estrategias de caché según el tipo de recurso:
+ *   · Network First (red primero): páginas y API de contenido. Datos frescos; sin conexión
+ *     (o si la red tarda más de 3 s), la copia guardada.
+ *   · Cache First (caché primero): archivos cuyo nombre cambia cuando cambia su contenido
+ *     (/assets de Vite, fotos /img con código en el nombre). Nunca cambian: no hace falta pedirlos.
+ *   · Stale-While-Revalidate: archivos que conservan su nombre aunque se actualicen
+ *     (/images de estados y destinos, íconos, capturas, manifest). Se muestra al instante lo
+ *     guardado y, en segundo plano, se pide la versión nueva para la próxima vez.
  * - Nunca guarda rutas privadas de la API (inicio de sesión, administración).
  * - Manda la cola de envíos hechos sin conexión cuando vuelve la red (ver "Cola de envíos").
  * Cambia VERSION cuando quieras forzar que los usuarios descarguen todo de nuevo.
  */
-const VERSION = "xplora-v9";
+const VERSION = "xplora-v10";
+const STALE_WHILE_REVALIDATE = /^\/(images|icons|screenshots)\/|^\/manifest\.json$/;
 const BASE = ["/", "/index.html", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 const API_PUBLICA = /^\/api\/v1\/(estados|destinos)(\/[\w-]+)?$/;
 const RE_IMAGEN = /\/(?:img|images|assets)\/[\w\-/.]+\.(?:webp|png|jpe?g|svg)/g;
@@ -186,6 +193,30 @@ self.addEventListener("message", (event) => {
   );
 });
 
+// Stale-While-Revalidate: responde al instante con la copia guardada y, al mismo tiempo,
+// la pide al servidor para dejar guardada la versión más nueva para la próxima vez.
+function staleWhileRevalidate(event, request) {
+  const red = fetch(request).then((res) => {
+    if (res.ok && !ajena(res)) {
+      const copia = res.clone();
+      event.waitUntil(caches.open(VERSION).then((c) => c.put(request, copia)));
+    }
+    return res;
+  });
+  event.waitUntil(red.then(() => {}, () => {})); // que el service worker siga vivo hasta actualizar la copia
+  // ignoreVary: las fotos llegan con "Vary: Accept" (WebP o PNG según el navegador); la copia
+  // guardada sirve igual aunque la petición se haya hecho con otro Accept
+  return caches.match(request, { ignoreVary: true }).then(async (guardada) => {
+    if (guardada) return guardada; // "stale": lo guardado, sin esperar a la red
+    try {
+      return await red; // primera vez: no hay copia, se espera a la red
+    } catch {
+      // Sin conexión: una miniatura (?w=400) se reemplaza por la foto completa guardada
+      return (await caches.match(request, { ignoreSearch: true, ignoreVary: true })) || Response.error();
+    }
+  });
+}
+
 // ---------- Cola de envíos sin conexión ----------
 // La app guarda en IndexedDB (frontend/src/cola.js) lo que se envió sin internet; aquí se manda
 // cuando vuelve la conexión. Background Sync (Chrome/Android) lo hace aunque la app esté cerrada.
@@ -307,8 +338,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  if (STALE_WHILE_REVALIDATE.test(url.pathname)) {
+    event.respondWith(staleWhileRevalidate(event, request));
+    return;
+  }
+
+  // Cache First
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then(
+    caches.match(request, { ignoreSearch: true, ignoreVary: true }).then(
       (guardado) =>
         guardado ||
         fetch(request).then((res) => {
