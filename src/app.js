@@ -100,15 +100,15 @@ app.get(/^\/images\/(estados|destinos)\/[\w-]+\.(png|jpe?g)$/, (req, res, next) 
 // - Archivos con nombre único (el nombre cambia si cambia el contenido): 1 año
 //   /assets (compilación de Vite), /img/*.webp y /img/subidas/* (fotos con código en el nombre)
 // - Demás imágenes e íconos: 30 días
-// - index.html y sw.js: siempre se revalidan para que la PWA reciba actualizaciones
+// - index.html, sw.js y manifest.json: siempre se revalidan para que la PWA reciba actualizaciones
 const UN_ANIO = 'public, max-age=31536000, immutable';
 app.use(express.static(PUBLICA, {
   maxAge: '1d',
   setHeaders: (res, ruta) => {
     const r = ruta.replace(/\\/g, '/');
-    if (r.endsWith('index.html') || r.endsWith('sw.js')) {
+    if (r.endsWith('index.html') || r.endsWith('sw.js') || r.endsWith('manifest.json')) {
       res.setHeader('Cache-Control', 'no-cache');
-    } else if (r.endsWith('manifest.json') || r.endsWith('robots.txt')) {
+    } else if (r.endsWith('robots.txt')) {
       res.setHeader('Cache-Control', 'public, max-age=86400');
     } else if (r.includes('/public/assets/') || /\/public\/img\/(subidas\/)?[\w-]+\.webp$/.test(r)) {
       res.setHeader('Cache-Control', UN_ANIO);

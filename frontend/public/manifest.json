@@ -1,12 +1,46 @@
 {
+  "id": "/",
   "short_name": "XplorA",
   "name": "XplorA - Turismo Inclusivo",
   "description": "Plataforma Digital Inclusiva para la promoción turística de Xicotepec de Juárez y los Pueblos Mágicos de Puebla.",
   "lang": "es-MX",
+  "dir": "ltr",
   "icons": [
     { "src": "/icons/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
     { "src": "/icons/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+    { "src": "/icons/icon-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/ancha.webp",
+      "type": "image/webp",
+      "sizes": "1280x720",
+      "form_factor": "wide",
+      "label": "Estados de México en XplorA, vista de computadora"
+    },
+    {
+      "src": "/screenshots/angosta.webp",
+      "type": "image/webp",
+      "sizes": "824x1784",
+      "form_factor": "narrow",
+      "label": "Estados de México en XplorA, vista de celular"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Estados de México",
+      "short_name": "Estados",
+      "description": "Ver los 32 estados y sus Pueblos Mágicos",
+      "url": "/estados",
+      "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Mi cuenta",
+      "short_name": "Mi cuenta",
+      "description": "Iniciar sesión o ver mi cuenta",
+      "url": "/cuenta",
+      "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96", "type": "image/png" }]
+    }
   ],
   "start_url": "/",
   "scope": "/",

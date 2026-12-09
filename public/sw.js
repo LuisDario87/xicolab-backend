@@ -7,7 +7,7 @@
  * - Manda la cola de envíos hechos sin conexión cuando vuelve la red (ver "Cola de envíos").
  * Cambia VERSION cuando quieras forzar que los usuarios descarguen todo de nuevo.
  */
-const VERSION = "xplora-v8";
+const VERSION = "xplora-v9";
 const BASE = ["/", "/index.html", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 const API_PUBLICA = /^\/api\/v1\/(estados|destinos)(\/[\w-]+)?$/;
 const RE_IMAGEN = /\/(?:img|images|assets)\/[\w\-/.]+\.(?:webp|png|jpe?g|svg)/g;
@@ -55,7 +55,8 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(VERSION);
-      await cache.addAll(BASE);
+      // "reload": directo del servidor, sin copias viejas del navegador (así el manifest nuevo llega)
+      await cache.addAll(BASE.map((url) => new Request(url, { cache: "reload" })));
       const { archivos, imagenes } = await descubrirArchivos();
       for (const a of archivos) {
         if (typeof a === "string") await cache.add(a);
