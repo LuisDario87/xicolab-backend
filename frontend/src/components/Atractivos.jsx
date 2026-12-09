@@ -30,10 +30,11 @@ function Caja({ titulo, children, icono }) {
 }
 
 // Plantilla "tarjeta": restaurantes, cafeterías, hospedaje, transporte...
-// Con al menos 3 opiniones se muestra el promedio real; si no, la calificación del equipo (la del diseño)
+// Con al menos 3 opiniones se muestra el promedio real, sin redondear (4.3 = cuatro estrellas
+// y un tercio); si no, la calificación del equipo (la del diseño)
 const MIN_OPINIONES = 3;
 const estrellasDe = (a) =>
-  a.opiniones?.total >= MIN_OPINIONES ? Math.round(a.opiniones.promedio) : a.calificacion;
+  a.opiniones?.total >= MIN_OPINIONES ? a.opiniones.promedio : a.calificacion;
 
 function Tarjeta({ a, accesibilidad, destino, destinoSlug, onLlamar }) {
   const estrellas = estrellasDe(a);
