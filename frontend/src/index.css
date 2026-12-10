@@ -584,6 +584,8 @@ a.boton-salir { display: block; text-decoration: none; }
 .ventana-camara::backdrop { background: rgba(0, 0, 0, .6); }
 .ventana-camara h2 { margin: 0 0 12px; color: var(--heading); }
 .ventana-camara video { width: 100%; border-radius: 14px; background: #000; }
+.camara-elegir { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-weight: 600; color: var(--heading); }
+.camara-elegir select { padding: 8px 10px; border-radius: 10px; font: inherit; font-weight: 400; }
 .enlace-pie { color: inherit; text-decoration: none; }
 .enlace-pie:hover { text-decoration: underline; }
 
