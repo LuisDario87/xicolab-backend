@@ -9,11 +9,13 @@
  *   · Stale-While-Revalidate: archivos que conservan su nombre aunque se actualicen
  *     (/images de estados y destinos, íconos, capturas, manifest). Se muestra al instante lo
  *     guardado y, en segundo plano, se pide la versión nueva para la próxima vez.
+ * - Mantiene los datos al día: al abrir la app con internet vuelve a descargar estados y
+ *   destinos en segundo plano, como máximo cada 3 horas (ver "Datos al día").
  * - Nunca guarda rutas privadas de la API (inicio de sesión, administración).
  * - Manda la cola de envíos hechos sin conexión cuando vuelve la red (ver "Cola de envíos").
  * Cambia VERSION cuando quieras forzar que los usuarios descarguen todo de nuevo.
  */
-const VERSION = "xplora-v11";
+const VERSION = "xplora-v12";
 const STALE_WHILE_REVALIDATE = /^\/(images|icons|screenshots)\/|^\/manifest\.json$/;
 const BASE = ["/", "/index.html", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 const API_PUBLICA = /^\/api\/v1\/(estados|destinos)(\/[\w-]+)?$/;
@@ -32,8 +34,22 @@ async function descubrirArchivos() {
   assets.forEach((a) => archivos.add(a));
   for (const js of assets.filter((a) => a.endsWith(".js"))) buscarImagenes(await (await fetch(js)).text());
 
-  // 2. Los datos: la lista de estados y destinos y la página de CADA uno (también los que aún
-  //    no tienen portal), para que cualquier apartado abra sin conexión sin haberlo visitado antes
+  // 2. Los datos
+  const datos = await descubrirDatos();
+  datos.archivos.forEach((a) => archivos.add(a));
+  datos.imagenes.forEach((i) => imagenes.add(i));
+  return { archivos: [...archivos], imagenes: [...imagenes] };
+}
+
+// La lista de estados y destinos y la página de CADA uno (también los que aún no tienen portal),
+// con sus categorías, lugares e imágenes: así cualquier apartado abre sin conexión sin haberlo
+// visitado antes. Se usa al instalarse y, después, para refrescar los datos en segundo plano.
+async function descubrirDatos() {
+  const archivos = [];
+  const imagenes = new Set();
+  const buscarImagenes = (texto) => {
+    for (const m of texto.matchAll(RE_IMAGEN)) imagenes.add(m[0]);
+  };
   const api = ["/api/v1/estados", "/api/v1/destinos"];
   const todos = async (lista, ruta) => {
     try {
@@ -53,7 +69,7 @@ async function descubrirArchivos() {
           const res = await fetch(url, { cache: "no-store" });
           if (res.ok) {
             buscarImagenes(await res.clone().text());
-            archivos.add({ url, res });
+            archivos.push({ url, res });
           }
         } catch {
           /* se ignora y se intenta al navegar */
@@ -61,8 +77,13 @@ async function descubrirArchivos() {
       })
     );
   }
-  return { archivos: [...archivos], imagenes: [...imagenes] };
+  return { archivos, imagenes: [...imagenes] };
 }
+
+// Cuándo se descargaron los datos por última vez (se guarda en la caché para que sobreviva
+// aunque el navegador apague el service worker)
+const MARCA_DATOS = "/__xplora/datos-descargados";
+const marcarDatos = (cache) => cache.put(MARCA_DATOS, new Response(String(Date.now())));
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -77,9 +98,40 @@ self.addEventListener("install", (event) => {
       }
       // Imágenes una por una para que una falla no cancele todo
       await Promise.all(imagenes.map((url) => cache.add(url).catch(() => {})));
+      await marcarDatos(cache);
       await self.skipWaiting();
     })()
   );
+});
+
+// ---------- Datos al día en segundo plano ----------
+// Al abrir la app con internet, vuelve a descargar todos los estados y destinos (como al
+// instalarse). Así un pueblo, estado o lugar agregado desde el panel de administrador llega
+// solo al teléfono y abre sin conexión aunque nunca se haya visitado.
+// Para no gastar datos, como máximo una vez cada 3 horas, y solo baja las imágenes que falten.
+const REFRESCAR_CADA_MS = 3 * 60 * 60 * 1000;
+let refrescando = null;
+
+async function refrescarDatos() {
+  const cache = await caches.open(VERSION);
+  const marca = await cache.match(MARCA_DATOS);
+  const ultima = marca ? Number(await marca.text()) : 0;
+  if (Date.now() - ultima < REFRESCAR_CADA_MS) return;
+  const { archivos, imagenes } = await descubrirDatos();
+  if (!archivos.length) return; // sin conexión o el servidor no respondió: se intenta la próxima vez
+  for (const a of archivos) await cache.put(a.url, a.res);
+  await Promise.all(
+    imagenes.map(async (url) => {
+      if (!(await cache.match(url, { ignoreVary: true }))) await cache.add(url).catch(() => {});
+    })
+  );
+  await marcarDatos(cache);
+}
+
+self.addEventListener("message", (event) => {
+  if (event.data !== "refrescar-datos") return;
+  if (!refrescando) refrescando = refrescarDatos().catch(() => {}).finally(() => (refrescando = null));
+  event.waitUntil(refrescando);
 });
 
 self.addEventListener("activate", (event) => {
