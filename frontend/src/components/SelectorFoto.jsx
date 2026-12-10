@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import BotonCamara from "./BotonCamara";
 
 const MAX_MB = 8;
 
@@ -13,6 +14,10 @@ function SelectorFoto({ etiqueta, actual, onArchivo, onError, quitable = false, 
   const elegir = (e) => {
     const archivo = e.target.files?.[0];
     e.target.value = "";
+    usar(archivo);
+  };
+  // Sirve igual para una imagen elegida o una foto recién tomada con la cámara
+  const usar = (archivo) => {
     if (!archivo) return;
     if (!archivo.type.startsWith("image/") || archivo.type === "image/svg+xml" || archivo.size > MAX_MB * 1024 * 1024) {
       onError?.(`Elige una imagen JPG, PNG, WebP o GIF de máximo ${MAX_MB} MB.`);
@@ -34,6 +39,7 @@ function SelectorFoto({ etiqueta, actual, onArchivo, onError, quitable = false, 
             <span className="boton-secundario">{mostrar ? "Cambiar imagen" : "Elegir imagen"}</span>
             <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={elegir} className="sr-only" />
           </label>
+          <BotonCamara onFoto={usar} onError={onError} />
           {vista && (
             <button
               type="button"

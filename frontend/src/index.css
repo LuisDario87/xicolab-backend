@@ -578,6 +578,12 @@ a.boton-salir { display: block; text-decoration: none; }
 .propuesta-foto img { width: min(360px, 100%); aspect-ratio: 451 / 284; object-fit: cover; border-radius: 16px; background: #e7e2d6; }
 .propuesta-foto figcaption { font-size: .85rem; opacity: .8; margin-top: 4px; }
 .propuesta-acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.fotos-botones { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+/* Ventana de la cámara web (computadoras) */
+.ventana-camara { border: 0; border-radius: 20px; padding: 20px; width: min(720px, 94vw); background: var(--bg); color: var(--text); }
+.ventana-camara::backdrop { background: rgba(0, 0, 0, .6); }
+.ventana-camara h2 { margin: 0 0 12px; color: var(--heading); }
+.ventana-camara video { width: 100%; border-radius: 14px; background: #000; }
 .enlace-pie { color: inherit; text-decoration: none; }
 .enlace-pie:hover { text-decoration: underline; }
 

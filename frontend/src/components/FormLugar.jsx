@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import BotonCamara from "./BotonCamara";
 
 const MAX_MB = 8;
 
@@ -16,15 +17,18 @@ function FormLugar({ catalogo, soloNegocios = false, conCalificacion = false, co
 
   const elegirFoto = (e) => {
     const archivo = e.target.files?.[0];
+    e.target.value = "";
+    usarFoto(archivo);
+  };
+  // Sirve igual para una imagen elegida o una foto recién tomada con la cámara
+  const usarFoto = (archivo) => {
     setError("");
-    if (!archivo) return setFoto(null);
+    if (!archivo) return;
     if (!archivo.type.startsWith("image/") || archivo.type === "image/svg+xml") {
-      e.target.value = "";
       setError("Elige un archivo de imagen (JPG, PNG, WebP o GIF).");
       return setFoto(null);
     }
     if (archivo.size > MAX_MB * 1024 * 1024) {
-      e.target.value = "";
       setError(`La imagen pesa más de ${MAX_MB} MB. Usa una más ligera.`);
       return setFoto(null);
     }
@@ -126,18 +130,21 @@ function FormLugar({ catalogo, soloNegocios = false, conCalificacion = false, co
         <fieldset className="grupo-foto">
           <legend>Foto</legend>
           <div className="foto-campos">
-            <label className="foto-elegir">
-              <span className="boton-secundario">{foto ? "Cambiar imagen" : "Elegir imagen"}</span>
-              <input
-                key={foto ? "con-foto" : "sin-foto"}
-                type="file"
-                name="imagen"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                onChange={elegirFoto}
-                className="sr-only"
-              />
-              <small>JPG, PNG, WebP o GIF · máximo {MAX_MB} MB. Se optimiza automáticamente.</small>
-            </label>
+            <div className="fotos-botones">
+              <label className="foto-elegir">
+                <span className="boton-secundario">{foto ? "Cambiar imagen" : "Elegir imagen"}</span>
+                <input
+                  key={foto ? "con-foto" : "sin-foto"}
+                  type="file"
+                  name="imagen"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={elegirFoto}
+                  className="sr-only"
+                />
+              </label>
+              <BotonCamara onFoto={usarFoto} onError={setError} />
+            </div>
+            <small>JPG, PNG, WebP o GIF · máximo {MAX_MB} MB. Se optimiza automáticamente.</small>
             {foto && (
               <>
                 <img src={foto.vista} alt="Vista previa de la foto elegida" className="foto-vista" />
