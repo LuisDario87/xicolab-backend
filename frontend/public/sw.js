@@ -15,7 +15,7 @@
  * - Manda la cola de envíos hechos sin conexión cuando vuelve la red (ver "Cola de envíos").
  * Cambia VERSION cuando quieras forzar que los usuarios descarguen todo de nuevo.
  */
-const VERSION = "xplora-v12";
+const VERSION = "xplora-v13";
 const STALE_WHILE_REVALIDATE = /^\/(images|icons|screenshots)\/|^\/manifest\.json$/;
 const BASE = ["/", "/index.html", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 const API_PUBLICA = /^\/api\/v1\/(estados|destinos)(\/[\w-]+)?$/;
@@ -119,7 +119,13 @@ async function refrescarDatos() {
   if (Date.now() - ultima < REFRESCAR_CADA_MS) return;
   const { archivos, imagenes } = await descubrirDatos();
   if (!archivos.length) return; // sin conexión o el servidor no respondió: se intenta la próxima vez
-  for (const a of archivos) await cache.put(a.url, a.res);
+  let cambio = false;
+  for (const a of archivos) {
+    const antes = await cache.match(a.url);
+    if (!antes || (await antes.text()) !== (await a.res.clone().text())) cambio = true;
+    await cache.put(a.url, a.res);
+  }
+  if (cambio) await avisarClientes({ tipo: "xplora-datos-nuevos" }); // la pantalla abierta se pone al día
   await Promise.all(
     imagenes.map(async (url) => {
       if (!(await cache.match(url, { ignoreVary: true }))) await cache.add(url).catch(() => {});
@@ -163,15 +169,38 @@ const servidorConProblemas = () => Date.now() - ultimaFalla < RECORDAR_FALLA_MS;
 async function conLimite(event, red, clave) {
   const copia = await caches.match(clave);
   if (!copia) return red; // nada guardado: hay que esperar a la red
-  event.waitUntil(red.catch(() => {}));
-  if (servidorConProblemas()) return copia;
+  const textoCopia = copia.clone().text();
+  let gano = null; // "red" o "copia": qué recibió la página
+
+  // Si la página recibió la copia y la red trae algo distinto (por ejemplo, un lugar nuevo
+  // agregado desde el panel), se avisa a la app para que vuelva a pedir y se vea al momento
+  event.waitUntil(
+    red
+      .then(async (res) => {
+        if (gano !== "copia" || !res?.ok || !esJson(res) || !clave.startsWith("/api/")) return;
+        if ((await res.clone().text()) !== (await textoCopia)) await avisarClientes({ tipo: "xplora-datos-nuevos", url: clave });
+      })
+      .catch(() => {})
+  );
+  if (servidorConProblemas()) {
+    gano = "copia";
+    return copia;
+  }
   const espera = new Promise((resolver) =>
     setTimeout(() => {
+      if (gano) return;
+      gano = "copia";
       marcarFalla();
       resolver(copia);
     }, LIMITE_MS)
   );
-  return Promise.race([red, espera]);
+  return Promise.race([
+    red.then((res) => {
+      gano = gano || "red";
+      return res;
+    }),
+    espera,
+  ]);
 }
 
 // Red primero; si no hay red o el servidor falla, lo guardado
@@ -182,8 +211,8 @@ function redPrimero(request, claveCache) {
       const nuestra = !ajena(res) && esJson(res);
       if (res.ok && nuestra) {
         ultimaFalla = 0; // el servidor volvió
-        const copia = res.clone();
-        caches.open(VERSION).then((c) => c.put(clave, copia));
+        // Se espera a guardarla: así, si la app vuelve a pedir enseguida, ya recibe la nueva
+        await (await caches.open(VERSION)).put(clave, res.clone());
         return res;
       }
       if (!nuestra || errorDelServidor(res)) {

@@ -120,6 +120,13 @@ export const MENSAJE_EN_COLA = "Sin conexión: lo guardamos en tu dispositivo y 
 // El service worker avisa cuando mandó la cola: se vuelven a pedir los datos que cambiaron
 if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("message", (e) => {
+    // El service worker mostró una copia guardada y luego llegó del servidor algo distinto
+    // (un lugar, pueblo o estado nuevo): se vuelve a pedir para que se vea sin recargar
+    if (e.data?.tipo === "xplora-datos-nuevos") {
+      olvidar(e.data.url);
+      window.dispatchEvent(new Event("xplora:refrescar"));
+      return;
+    }
     if (e.data?.tipo !== "xplora-cola") return;
     const { enviados = [] } = e.data;
     if (enviados.length) {
