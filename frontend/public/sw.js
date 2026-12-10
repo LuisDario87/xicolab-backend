@@ -13,7 +13,7 @@
  * - Manda la cola de envíos hechos sin conexión cuando vuelve la red (ver "Cola de envíos").
  * Cambia VERSION cuando quieras forzar que los usuarios descarguen todo de nuevo.
  */
-const VERSION = "xplora-v10";
+const VERSION = "xplora-v11";
 const STALE_WHILE_REVALIDATE = /^\/(images|icons|screenshots)\/|^\/manifest\.json$/;
 const BASE = ["/", "/index.html", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 const API_PUBLICA = /^\/api\/v1\/(estados|destinos)(\/[\w-]+)?$/;
@@ -32,28 +32,34 @@ async function descubrirArchivos() {
   assets.forEach((a) => archivos.add(a));
   for (const js of assets.filter((a) => a.endsWith(".js"))) buscarImagenes(await (await fetch(js)).text());
 
-  // 2. Los datos: estados, destinos y la página de cada estado/destino con portal
+  // 2. Los datos: la lista de estados y destinos y la página de CADA uno (también los que aún
+  //    no tienen portal), para que cualquier apartado abra sin conexión sin haberlo visitado antes
   const api = ["/api/v1/estados", "/api/v1/destinos"];
-  const conPortal = async (lista, ruta) => {
+  const todos = async (lista, ruta) => {
     try {
       const filas = await (await fetch(lista, { cache: "no-store" })).json();
-      filas.filter((f) => f.tiene_portal).forEach((f) => api.push(`${ruta}/${f.slug}`));
+      filas.forEach((f) => api.push(`${ruta}/${f.slug}`));
     } catch {
       /* sin API: se guardará cuando el usuario navegue */
     }
   };
-  await conPortal("/api/v1/estados", "/api/v1/estados");
-  await conPortal("/api/v1/destinos", "/api/v1/destinos");
-  for (const url of api) {
-    try {
-      const res = await fetch(url, { cache: "no-store" });
-      if (res.ok) {
-        buscarImagenes(await res.clone().text());
-        archivos.add({ url, res });
-      }
-    } catch {
-      /* se ignora y se intenta al navegar */
-    }
+  await todos("/api/v1/estados", "/api/v1/estados");
+  await todos("/api/v1/destinos", "/api/v1/destinos");
+  // De 6 en 6: más rápido que uno por uno, sin saturar al servidor
+  for (let i = 0; i < api.length; i += 6) {
+    await Promise.all(
+      api.slice(i, i + 6).map(async (url) => {
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (res.ok) {
+            buscarImagenes(await res.clone().text());
+            archivos.add({ url, res });
+          }
+        } catch {
+          /* se ignora y se intenta al navegar */
+        }
+      })
+    );
   }
   return { archivos: [...archivos], imagenes: [...imagenes] };
 }
